@@ -1,0 +1,178 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Organization {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  plan      Plan     @default(FREE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users        User[]
+  projects     Project[]
+  chatMessages ChatMessage[]
+  auditLogs    AuditLog[]
+
+  @@map("organizations")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role     @default(DEVELOPER)
+  orgId        String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  org          Organization @relation(fields: [orgId], references: [id])
+  chatMessages ChatMessage[]
+
+  @@map("users")
+}
+
+model Project {
+  id        String        @id @default(uuid())
+  name      String
+  slug      String
+  orgId     String
+  framework String        @default("nodejs")
+  repoUrl   String?
+  branch    String        @default("main")
+  status    ProjectStatus @default(ACTIVE)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  org          Organization @relation(fields: [orgId], references: [id])
+  deployments  Deployment[]
+  envVars      ProjectEnv[]
+  chatMessages ChatMessage[]
+
+  @@unique([orgId, slug])
+  @@map("projects")
+}
+
+model ProjectEnv {
+  id        String      @id @default(uuid())
+  projectId String
+  key       String
+  value     String
+  env       Environment @default(STAGING)
+  createdAt DateTime    @default(now())
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@unique([projectId, key, env])
+  @@map("project_envs")
+}
+
+model Deployment {
+  id         String           @id @default(uuid())
+  projectId  String
+  orgId      String
+  version    String
+  commitSha  String?
+  branch     String           @default("main")
+  status     DeploymentStatus @default(PENDING)
+  buildLog   String?
+  deployedAt DateTime?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@map("deployments")
+}
+
+model AIMemory {
+  id          String   @id @default(uuid())
+  pattern     String
+  resolution  String
+  successRate Float    @default(0)
+  usageCount  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("ai_memory")
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  userId    String
+  orgId     String
+  projectId String?
+  role      ChatRole @default(user)
+  content   String
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  user    User         @relation(fields: [userId], references: [id])
+  org     Organization @relation(fields: [orgId], references: [id])
+  project Project?     @relation(fields: [projectId], references: [id])
+
+  @@map("chat_messages")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  orgId     String
+  userId    String?
+  action    String
+  resource  String
+  metadata  Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  org Organization @relation(fields: [orgId], references: [id])
+
+  @@index([orgId, createdAt])
+  @@map("audit_logs")
+}
+
+enum Plan {
+  FREE
+  PRO
+  SCALE
+  ENTERPRISE
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  DEVELOPER
+  VIEWER
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+  PAUSED
+}
+
+enum DeploymentStatus {
+  PENDING
+  BUILDING
+  DEPLOYING
+  SUCCESS
+  FAILED
+  ROLLED_BACK
+}
+
+enum Environment {
+  DEVELOPMENT
+  STAGING
+  PRODUCTION
+}
+
+enum ChatRole {
+  user
+  assistant
+  system
+}

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "AI-powered self-healing DevOps platform",
-  "workspaces": ["apps/", "services/", "packages/*"],
+  "workspaces": ["apps/*", "services/*", "packages/*"],
   "scripts": {
     "dev": "concurrently \"npm run dev --workspace=apps/web\" \"npm run start:dev --workspace=services/api-gateway\"",
     "build": "npm run build --workspaces --if-present",
