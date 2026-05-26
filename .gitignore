@@ -1,15 +1,27 @@
+# Dependencies
 node_modules/
+
+# Build outputs
 dist/
 build/
 .next/
+
+# Environment files (NEVER commit these)
 .env
 .env.local
 *.env
+
+# Logs
 *.log
+
+# OS files
 .DS_Store
+
+# Test coverage
 coverage/
+
+# Backups
 /backups/
 
-# Database
+# Database secrets
 packages/database/.env
-.env
