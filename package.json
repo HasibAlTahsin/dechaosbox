@@ -1,0 +1,19 @@
+{
+  "name": "dechaosbox",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI-powered self-healing DevOps platform",
+  "workspaces": ["apps/", "services/", "packages/*"],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace=apps/web\" \"npm run start:dev --workspace=services/api-gateway\"",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "db:push": "npm run db:push --workspace=packages/database",
+    "db:generate": "npm run db:generate --workspace=packages/database",
+    "db:studio": "npm run db:studio --workspace=packages/database"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
