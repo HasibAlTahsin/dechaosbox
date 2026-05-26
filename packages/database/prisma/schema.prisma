@@ -7,54 +7,48 @@ datasource db {
 }
 
 model Organization {
-  id        String   @id @default(uuid())
-  name      String
-  slug      String   @unique
-  plan      Plan     @default(FREE)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
+  id           String        @id @default(uuid())
+  name         String
+  slug         String        @unique
+  plan         Plan          @default(FREE)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
   users        User[]
   projects     Project[]
   chatMessages ChatMessage[]
   auditLogs    AuditLog[]
-
   @@map("organizations")
 }
 
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
+  id           String        @id @default(uuid())
+  email        String        @unique
   passwordHash String
   name         String
-  role         Role     @default(DEVELOPER)
+  role         Role          @default(DEVELOPER)
   orgId        String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  org          Organization @relation(fields: [orgId], references: [id])
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  org          Organization  @relation(fields: [orgId], references: [id])
   chatMessages ChatMessage[]
-
   @@map("users")
 }
 
 model Project {
-  id        String        @id @default(uuid())
-  name      String
-  slug      String
-  orgId     String
-  framework String        @default("nodejs")
-  repoUrl   String?
-  branch    String        @default("main")
-  status    ProjectStatus @default(ACTIVE)
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
-
-  org          Organization @relation(fields: [orgId], references: [id])
+  id           String        @id @default(uuid())
+  name         String
+  slug         String
+  orgId        String
+  framework    String        @default("nodejs")
+  repoUrl      String?
+  branch       String        @default("main")
+  status       ProjectStatus @default(ACTIVE)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  org          Organization  @relation(fields: [orgId], references: [id])
   deployments  Deployment[]
   envVars      ProjectEnv[]
   chatMessages ChatMessage[]
-
   @@unique([orgId, slug])
   @@map("projects")
 }
@@ -66,9 +60,7 @@ model ProjectEnv {
   value     String
   env       Environment @default(STAGING)
   createdAt DateTime    @default(now())
-
-  project Project @relation(fields: [projectId], references: [id])
-
+  project   Project     @relation(fields: [projectId], references: [id])
   @@unique([projectId, key, env])
   @@map("project_envs")
 }
@@ -85,9 +77,7 @@ model Deployment {
   deployedAt DateTime?
   createdAt  DateTime         @default(now())
   updatedAt  DateTime         @updatedAt
-
-  project Project @relation(fields: [projectId], references: [id])
-
+  project    Project          @relation(fields: [projectId], references: [id])
   @@map("deployments")
 }
 
@@ -99,39 +89,34 @@ model AIMemory {
   usageCount  Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-
   @@map("ai_memory")
 }
 
 model ChatMessage {
-  id        String   @id @default(uuid())
+  id        String       @id @default(uuid())
   userId    String
   orgId     String
   projectId String?
-  role      ChatRole @default(user)
+  role      ChatRole     @default(user)
   content   String
   metadata  Json?
-  createdAt DateTime @default(now())
-
-  user    User         @relation(fields: [userId], references: [id])
-  org     Organization @relation(fields: [orgId], references: [id])
-  project Project?     @relation(fields: [projectId], references: [id])
-
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id])
+  org       Organization @relation(fields: [orgId], references: [id])
+  project   Project?     @relation(fields: [projectId], references: [id])
   @@map("chat_messages")
 }
 
 model AuditLog {
-  id        String   @id @default(uuid())
+  id        String       @id @default(uuid())
   orgId     String
   userId    String?
   action    String
   resource  String
   metadata  Json?
   ipAddress String?
-  createdAt DateTime @default(now())
-
-  org Organization @relation(fields: [orgId], references: [id])
-
+  createdAt DateTime     @default(now())
+  org       Organization @relation(fields: [orgId], references: [id])
   @@index([orgId, createdAt])
   @@map("audit_logs")
 }

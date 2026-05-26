@@ -1,6 +1,9 @@
+version: "3.9"
+
 networks:
   dechaosbox-net:
     driver: bridge
+
 services:
   postgres:
     image: postgres:15-alpine
@@ -18,6 +21,7 @@ services:
       timeout: 3s
       retries: 5
     restart: unless-stopped
+
   pgbouncer:
     image: edoburu/pgbouncer
     container_name: dechaosbox-pgbouncer
@@ -31,6 +35,7 @@ services:
       postgres:
         condition: service_healthy
     networks: [dechaosbox-net]
+
   redis:
     image: redis:7-alpine
     container_name: dechaosbox-redis
@@ -38,12 +43,14 @@ services:
     ports: ["6379:6379"]
     volumes: [redis_data:/data]
     networks: [dechaosbox-net]
+
   nats:
     image: nats:latest
     container_name: dechaosbox-nats
     command: "-js -m 8222 -n dechaosbox-server"
     ports: ["4222:4222", "8222:8222"]
     networks: [dechaosbox-net]
+
   prometheus:
     image: prom/prometheus:latest
     container_name: dechaosbox-prometheus
@@ -52,6 +59,7 @@ services:
       - ./observability/prometheus/alerts.yml:/etc/prometheus/alerts.yml
     ports: ["9090:9090"]
     networks: [dechaosbox-net]
+
   grafana:
     image: grafana/grafana-oss:latest
     container_name: dechaosbox-grafana
@@ -60,11 +68,13 @@ services:
     ports: ["3100:3000"]
     volumes: [grafana_data:/var/lib/grafana]
     networks: [dechaosbox-net]
+
   loki:
     image: grafana/loki:2.9.0
     container_name: dechaosbox-loki
     ports: ["3101:3100"]
     networks: [dechaosbox-net]
+
   promtail:
     image: grafana/promtail:2.9.0
     container_name: dechaosbox-promtail
@@ -76,12 +86,16 @@ services:
     command: -config.file=/etc/promtail/config.yaml
     networks: [dechaosbox-net]
     depends_on: [loki]
+
   tempo:
     image: grafana/tempo:latest
     container_name: dechaosbox-tempo
     command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./observability/tempo/tempo.yaml:/etc/tempo.yaml
     ports: ["3200:3200", "4317:4317", "4318:4318"]
     networks: [dechaosbox-net]
+
   vault:
     image: hashicorp/vault:latest
     container_name: dechaosbox-vault
@@ -91,6 +105,7 @@ services:
       VAULT_DEV_LISTEN_ADDRESS: "0.0.0.0:8200"
     ports: ["8200:8200"]
     networks: [dechaosbox-net]
+
 volumes:
   pg_data:
   redis_data:
