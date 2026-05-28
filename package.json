@@ -3,7 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "description": "AI-powered self-healing DevOps platform",
-  "workspaces": ["apps/*", "services/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "services/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "concurrently \"npm run dev --workspace=apps/web\" \"npm run start:dev --workspace=services/api-gateway\"",
     "build": "npm run build --workspaces --if-present",
@@ -15,5 +19,13 @@
   },
   "devDependencies": {
     "concurrently": "^8.2.2"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.100.14",
+    "lucide-react": "^1.17.0",
+    "react-markdown": "^10.1.0",
+    "react-syntax-highlighter": "^16.1.1",
+    "remark-gfm": "^4.0.1",
+    "zustand": "^5.0.14"
   }
 }
