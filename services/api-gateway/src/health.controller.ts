@@ -1,9 +1,12 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { CircuitBreakerService } from './common/circuit-breaker/circuit-breaker.service';
 
 @ApiTags('Health')
 @Controller('health')
 export class HealthController {
+  constructor(private readonly cb: CircuitBreakerService) {}
+
   @Get()
   @ApiOperation({ summary: 'Liveness probe' })
   check() {
@@ -21,6 +24,16 @@ export class HealthController {
   ready() {
     return {
       status: 'ready',
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  @Get('circuit-breakers')
+  @ApiOperation({ summary: 'Circuit breaker status' })
+  circuitBreakers() {
+    return {
+      status: 'ok',
+      breakers: this.cb.getAllStatus(),
       timestamp: new Date().toISOString(),
     };
   }
