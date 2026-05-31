@@ -54,6 +54,8 @@ services:
   prometheus:
     image: prom/prometheus:latest
     container_name: dechaosbox-prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
       - ./observability/prometheus/alerts.yml:/etc/prometheus/alerts.yml
