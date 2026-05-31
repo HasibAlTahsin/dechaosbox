@@ -22,15 +22,10 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
       });
       this.logger.log('✅ NATS connected');
 
-      // Core NATS subscribe (JetStream optional)
-      const sub = this.nc.subscribe('deploy.created');
-      this.consume(sub);
+      await this.subscribeDeployCreated();
+      await this.subscribeRollback();
+      await this.subscribeDLQ();
 
-      // Rollback subscriber
-      const rollbackSub = this.nc.subscribe('deploy.rollback');
-      this.consumeRollback(rollbackSub);
-
-      this.logger.log('✅ Worker subscribed to deploy.created + deploy.rollback');
     } catch (err) {
       this.logger.error('❌ NATS connection failed', err);
     }
@@ -40,44 +35,84 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     await this.nc?.close();
   }
 
-  private async consume(sub: any) {
-    for await (const m of sub) {
-      try {
-        const event = this.codec.decode(m.data);
-        this.logger.log(`📨 Received deploy event: ${event.deploymentId}`);
-        await this.processDeployment(event);
-      } catch (err) {
-        this.logger.error('❌ Process failed', err);
+  // ─── deploy.created subscriber ───
+  private async subscribeDeployCreated() {
+    const sub = this.nc.subscribe('deploy.created');
+    this.logger.log('✅ Subscribed: deploy.created');
+
+    (async () => {
+      for await (const m of sub) {
+        try {
+          const event = this.codec.decode(m.data);
+          this.logger.log(`📨 Deploy event: ${event.deploymentId}`);
+          await this.processDeployment(event);
+        } catch (err) {
+          this.logger.error('❌ Deploy process failed', err);
+          // DLQ এ পাঠাও
+          await this.sendToDLQ('dlq.deploy', m.data);
+        }
       }
+    })();
+  }
+
+  // ─── deploy.rollback subscriber ───
+  private async subscribeRollback() {
+    const sub = this.nc.subscribe('deploy.rollback');
+    this.logger.log('✅ Subscribed: deploy.rollback');
+
+    (async () => {
+      for await (const m of sub) {
+        try {
+          const event = this.codec.decode(m.data);
+          this.logger.log(`⏪ Rollback event: ${event.deploymentId}`);
+          await this.processRollback(event);
+        } catch (err) {
+          this.logger.error('❌ Rollback failed', err);
+          await this.sendToDLQ('dlq.deploy', m.data);
+        }
+      }
+    })();
+  }
+
+  // ─── DLQ monitor subscriber ───
+  private async subscribeDLQ() {
+    const sub = this.nc.subscribe('dlq.deploy');
+    this.logger.log('✅ Subscribed: dlq.deploy (DLQ)');
+
+    (async () => {
+      for await (const m of sub) {
+        try {
+          const event = this.codec.decode(m.data);
+          this.logger.error(`💀 DLQ message received: ${JSON.stringify(event)}`);
+          // Alert পাঠানো যাবে এখানে (Slack, PagerDuty etc.)
+        } catch (err) {
+          this.logger.error('❌ DLQ processing failed', err);
+        }
+      }
+    })();
+  }
+
+  // ─── DLQ publish ───
+  private async sendToDLQ(subject: string, data: Uint8Array) {
+    try {
+      this.nc.publish(subject, data);
+      this.logger.warn(`⚠️ Message sent to DLQ: ${subject}`);
+    } catch (err) {
+      this.logger.error('❌ DLQ publish failed', err);
     }
   }
 
-  private async consumeRollback(sub: any) {
-    for await (const m of sub) {
-      try {
-        const event = this.codec.decode(m.data);
-        this.logger.log(`⏪ Received rollback event: ${event.deploymentId}`);
-        await this.processRollback(event);
-      } catch (err) {
-        this.logger.error('❌ Rollback process failed', err);
-      }
-    }
-  }
-
+  // ─── Deployment state machine ───
   private async processDeployment(event: any) {
     const { deploymentId } = event;
 
     await this.updateStatus(deploymentId, 'BUILDING', 'Starting build...');
-    await this.sleep(3000); // Real: Docker image build via dockerode
+    await this.sleep(3000);
 
     await this.updateStatus(deploymentId, 'DEPLOYING', 'Deploying to K8s...');
     await this.sleep(2000);
 
-    await this.updateStatus(
-      deploymentId,
-      'SUCCESS',
-      'Deployment successful! 🎉',
-    );
+    await this.updateStatus(deploymentId, 'SUCCESS', 'Deployment successful! 🎉');
   }
 
   private async processRollback(event: any) {
@@ -97,7 +132,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
       });
       this.logger.log(`📦 ${id} → ${status}`);
     } catch (err) {
-      this.logger.error(`❌ Failed to update deployment ${id}`, err);
+      this.logger.error(`❌ Status update failed: ${id}`, err);
     }
   }
 
