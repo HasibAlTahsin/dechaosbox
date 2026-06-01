@@ -6,7 +6,7 @@ async function bootstrap() {
   const logger = new Logger('project-service');
   const app = await NestFactory.create(AppModule);
 
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix('api/v1', { exclude: ['metrics'] });
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,
