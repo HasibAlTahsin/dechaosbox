@@ -11,26 +11,30 @@ scrape_configs:
       - targets: ['localhost:9090']
 
   - job_name: 'api-gateway'
+    metrics_path: '/metrics'
     static_configs:
-      - targets: ['172.17.0.1:3000']
-    metrics_path: /metrics
+      - targets: ['host.docker.internal:3000']
 
   - job_name: 'auth-service'
+    metrics_path: '/metrics'
     static_configs:
-      - targets: ['172.17.0.1:3001']
-    metrics_path: /metrics
+      - targets: ['host.docker.internal:3001']
 
   - job_name: 'project-service'
+    metrics_path: '/metrics'
     static_configs:
-      - targets: ['172.17.0.1:3002']
-    metrics_path: /metrics
+      - targets: ['host.docker.internal:3002']
 
   - job_name: 'deploy-service'
+    metrics_path: '/metrics'
     static_configs:
-      - targets: ['172.17.0.1:3003']
-    metrics_path: /metrics
+      - targets: ['host.docker.internal:3003']
 
   - job_name: 'worker-service'
+    metrics_path: '/metrics'
     static_configs:
-      - targets: ['172.17.0.1:3004']
-    metrics_path: /metrics
+      - targets: ['host.docker.internal:3004']
+
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
