@@ -25,3 +25,5 @@ coverage/
 
 # Database secrets
 packages/database/.env
+infra/scripts/unseal-vault.sh
+infra/scripts/seed-vault.sh
