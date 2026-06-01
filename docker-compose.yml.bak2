@@ -1,0 +1,133 @@
+version: "3.9"
+
+networks:
+  dechaosbox-net:
+    driver: bridge
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: dechaosbox-postgres
+    environment:
+      POSTGRES_USER: dev
+      POSTGRES_PASSWORD: hatfuckedup
+      POSTGRES_DB: dechaosbox
+    ports: ["5432:5432"]
+    volumes: [pg_data:/var/lib/postgresql/data]
+    networks: [dechaosbox-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dev -d dechaosbox"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  pgbouncer:
+    image: edoburu/pgbouncer
+    container_name: dechaosbox-pgbouncer
+    environment:
+      DATABASE_URL: "postgresql://dev:hatfuckedup@postgres:5432/dechaosbox"
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 1000
+      DEFAULT_POOL_SIZE: 10
+    ports: ["6543:6432"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [dechaosbox-net]
+
+  redis:
+    image: redis:7-alpine
+    container_name: dechaosbox-redis
+    command: redis-server --appendonly yes
+    ports: ["6379:6379"]
+    volumes: [redis_data:/data]
+    networks: [dechaosbox-net]
+
+  nats:
+    image: nats:latest
+    container_name: dechaosbox-nats
+    command: "-js -m 8222 -n dechaosbox-server"
+    ports: ["4222:4222", "8222:8222"]
+    networks: [dechaosbox-net]
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: dechaosbox-prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./observability/prometheus/alerts.yml:/etc/prometheus/alerts.yml
+    ports: ["9090:9090"]
+    networks: [dechaosbox-net]
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    container_name: dechaosbox-grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: hatfuckedup007
+    ports: ["3100:3000"]
+    volumes: [grafana_data:/var/lib/grafana]
+    networks: [dechaosbox-net]
+
+  loki:
+    image: grafana/loki:2.9.0
+    container_name: dechaosbox-loki
+    ports: ["3101:3100"]
+    networks: [dechaosbox-net]
+
+  promtail:
+    image: grafana/promtail:2.9.0
+    container_name: dechaosbox-promtail
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./observability/promtail/config.yaml:/etc/promtail/config.yaml:ro
+      - promtail_data:/tmp
+    command: -config.file=/etc/promtail/config.yaml
+    networks: [dechaosbox-net]
+    depends_on: [loki]
+
+  tempo:
+    image: grafana/tempo:latest
+    container_name: dechaosbox-tempo
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./observability/tempo/tempo.yaml:/etc/tempo.yaml
+    ports: ["3200:3200", "4317:4317", "4318:4318"]
+    networks: [dechaosbox-net]
+
+  vault:
+    image: hashicorp/vault:latest
+    container_name: dechaosbox-vault
+    cap_add: [IPC_LOCK]
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: "dev-root-token"
+      VAULT_DEV_LISTEN_ADDRESS: "0.0.0.0:8200"
+    ports: ["8200:8200"]
+    networks: [dechaosbox-net]
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: dechaosbox-node-exporter
+    restart: unless-stopped
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.rootfs=/rootfs'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    ports:
+      - "9100:9100"
+    networks: [dechaosbox-net]
+
+volumes:
+  pg_data:
+  redis_data:
+  grafana_data:
+  promtail_data:
+
