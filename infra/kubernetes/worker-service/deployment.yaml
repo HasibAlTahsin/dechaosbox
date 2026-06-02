@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker-service
+  namespace: production
+  labels:
+    app: worker-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: worker-service
+  template:
+    metadata:
+      labels:
+        app: worker-service
+    spec:
+      containers:
+      - name: worker-service
+        image: dechaosbox-worker-service:latest
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 3004
+        env:
+        - name: NODE_ENV
+          value: "production"
+        - name: PORT
+          value: "3004"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: dechaosbox-secrets
+              key: DATABASE_URL
+        - name: NATS_URL
+          valueFrom:
+            secretKeyRef:
+              name: dechaosbox-secrets
+              key: NATS_URL
+        - name: REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: dechaosbox-secrets
+              key: REDIS_URL
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "500m"
+            memory: "384Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: worker-service
+  namespace: production
+spec:
+  selector:
+    app: worker-service
+  ports:
+  - port: 80
+    targetPort: 3004
+  type: ClusterIP

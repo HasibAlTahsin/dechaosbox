@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-engine
+  namespace: production
+  labels:
+    app: ai-engine
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-engine
+  template:
+    metadata:
+      labels:
+        app: ai-engine
+    spec:
+      serviceAccountName: ai-engine-sa
+      containers:
+      - name: ai-engine
+        image: dechaosbox-ai-engine:latest
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 3006
+        env:
+        - name: NODE_ENV
+          value: "production"
+        - name: PORT
+          value: "3006"
+        - name: PROMETHEUS_URL
+          value: "http://prometheus:9090"
+        - name: AI_HUMAN_APPROVAL
+          value: "false"
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "96Mi"
+          limits:
+            cpu: "300m"
+            memory: "256Mi"

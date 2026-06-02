@@ -1,5 +1,11 @@
 import { Module } from '@nestjs/common';
-import { PrometheusModule } from '@willsoto/nestjs-prometheus';
+import { PrometheusModule, makeCounterProvider } from '@willsoto/nestjs-prometheus';
+
+const httpRequestsCounter = makeCounterProvider({
+  name: 'http_requests_total',
+  help: 'Total HTTP requests',
+  labelNames: ['method', 'route', 'status'],
+});
 
 @Module({
   imports: [
@@ -8,6 +14,7 @@ import { PrometheusModule } from '@willsoto/nestjs-prometheus';
       defaultMetrics: { enabled: true },
     }),
   ],
-  exports: [PrometheusModule],
+  providers: [httpRequestsCounter],
+  exports: [PrometheusModule, httpRequestsCounter],
 })
 export class MetricsModule {}
