@@ -16,10 +16,12 @@ spec:
         app: ai-engine
     spec:
       serviceAccountName: ai-engine-sa
+      imagePullSecrets:
+      - name: ghcr-secret
       containers:
       - name: ai-engine
-        image: dechaosbox-ai-engine:latest
-        imagePullPolicy: Never
+        image: ghcr.io/hasibaltahsin/dechaosbox-ai-engine:latest
+        imagePullPolicy: Always
         ports:
         - containerPort: 3006
         env:

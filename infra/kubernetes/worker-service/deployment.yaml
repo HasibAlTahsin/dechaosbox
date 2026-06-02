@@ -15,10 +15,12 @@ spec:
       labels:
         app: worker-service
     spec:
+      imagePullSecrets:
+      - name: ghcr-secret
       containers:
       - name: worker-service
-        image: dechaosbox-worker-service:latest
-        imagePullPolicy: Never
+        image: ghcr.io/hasibaltahsin/dechaosbox-worker-service:latest
+        imagePullPolicy: Always
         ports:
         - containerPort: 3004
         env:

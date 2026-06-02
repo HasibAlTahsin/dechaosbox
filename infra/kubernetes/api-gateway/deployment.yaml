@@ -15,10 +15,12 @@ spec:
       labels:
         app: api-gateway
     spec:
+      imagePullSecrets:
+      - name: ghcr-secret
       containers:
       - name: api-gateway
-        image: dechaosbox-api-gateway:latest
-        imagePullPolicy: Never
+        image: ghcr.io/hasibaltahsin/dechaosbox-api-gateway:latest
+        imagePullPolicy: Always
         ports:
         - containerPort: 3000
         env:
