@@ -1,0 +1,56 @@
+name: dechaosbox CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Test & Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - run: npm run lint --if-present
+      - run: npm run test --if-present
+
+  build:
+    name: Build & Push Docker Images
+    runs-on: ubuntu-latest
+    needs: [test]
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service:
+          - api-gateway
+          - auth-service
+          - project-service
+          - deploy-service
+          - worker-service
+          - ai-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v5
+        with:
+          context: ./services/${{ matrix.service }}
+          file: ./services/${{ matrix.service }}/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/dechaosbox-${{ matrix.service }}:latest
+            ghcr.io/${{ github.repository_owner }}/dechaosbox-${{ matrix.service }}:${{ github.sha }}
+
+  # deploy job — production cloud k8s-এর জন্য (local k3s GitHub runner থেকে unreachable)
+  # cloud cluster থাকলে নিচের step uncomment করে KUBECONFIG secret যোগ করতে হবে
