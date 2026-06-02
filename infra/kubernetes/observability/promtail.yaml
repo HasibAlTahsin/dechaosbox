@@ -43,6 +43,8 @@ data:
       - job_name: kubernetes-pods
         kubernetes_sd_configs:
           - role: pod
+        pipeline_stages:
+          - cri: {}
         relabel_configs:
           - source_labels: [__meta_kubernetes_namespace]
             target_label: namespace
@@ -50,13 +52,14 @@ data:
             target_label: app
           - source_labels: [__meta_kubernetes_pod_name]
             target_label: pod
-          - source_labels: [__meta_kubernetes_pod_node_name]
-            target_label: node
-          - action: replace
-            source_labels: [__meta_kubernetes_pod_uid, __meta_kubernetes_pod_container_name]
+          - source_labels: [__meta_kubernetes_pod_container_name]
+            target_label: container
+          - source_labels:
+              - __meta_kubernetes_pod_uid
+              - __meta_kubernetes_pod_container_name
             target_label: __path__
             separator: /
-            replacement: /var/log/pods/*$1/*.log
+            replacement: /var/log/pods/*_*_$1/*.log
 ---
 apiVersion: apps/v1
 kind: DaemonSet
