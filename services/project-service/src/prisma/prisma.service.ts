@@ -10,10 +10,9 @@ export class PrismaService extends PrismaClient
   constructor() {
     const adapter = new PrismaPg({
       connectionString: process.env.DATABASE_URL!,
-      // Connection pool config (Fix #1)
-      max: 10,                      // max connections in pool
-      idleTimeoutMillis: 30000,     // close idle connections after 30s
-      connectionTimeoutMillis: 5000, // fail fast if no connection in 5s
+      max: 10,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 5000,
     });
     super({ adapter } as any);
   }
@@ -26,5 +25,14 @@ export class PrismaService extends PrismaClient
   async onModuleDestroy() {
     await this.$disconnect();
     this.logger.log('Prisma disconnected gracefully');
+  }
+
+  async withRLS<T>(orgId: string, fn: (prisma: PrismaClient) => Promise<T>): Promise<T> {
+    return this.$transaction(async (tx: any) => {
+      await tx.$executeRawUnsafe(
+        `SET LOCAL app.current_org_id = '${orgId}'`,
+      );
+      return fn(tx);
+    });
   }
 }
