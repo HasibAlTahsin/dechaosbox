@@ -15,8 +15,14 @@ export class HealerService {
   ];
   // Safety: cooldown — একই service বারবার heal না করা
   private lastHeal = new Map<string, number>();
-  private readonly COOLDOWN_MS = 120000; // 2 min
+  private lastScaleDown = new Map<string, number>();
+  // healthy streak — কতবার পরপর স্বাভাবিক দেখা গেছে (scale down সিদ্ধান্তে)
+  private healthyStreak = new Map<string, number>();
+  private readonly COOLDOWN_MS = 120000; // 2 min (scale up)
+  private readonly SCALE_DOWN_COOLDOWN_MS = 300000; // 5 min (scale down — ধীর, নিরাপদ)
   private readonly MAX_REPLICAS = 6;
+  private readonly MIN_REPLICAS = 2;
+  private readonly HEALTHY_STREAK_NEEDED = 4; // 4 × 30s = 2 min স্বাভাবিক থাকলে scale down
 
   constructor(
     private readonly detector: AnomalyDetectorService,
@@ -28,7 +34,15 @@ export class HealerService {
     this.logger.log('🔍 Scanning all services for anomalies...');
     for (const service of this.SERVICES) {
       const anomaly = await this.detector.detect(service);
-      if (anomaly) await this.handleAnomaly(anomaly);
+      if (anomaly) {
+        this.healthyStreak.set(service, 0); // anomaly → streak reset
+        await this.handleAnomaly(anomaly);
+      } else {
+        // স্বাভাবিক — healthy streak বাড়াও, scale down বিবেচনা করো
+        const streak = (this.healthyStreak.get(service) || 0) + 1;
+        this.healthyStreak.set(service, streak);
+        await this.considerScaleDown(service, streak);
+      }
     }
   }
 
@@ -36,21 +50,15 @@ export class HealerService {
     this.logger.warn(
       `🚨 Anomaly: ${anomaly.service} [${anomaly.severity}] errorRate=${(anomaly.errorRate * 100).toFixed(1)}% confidence=${anomaly.confidence.toFixed(2)}`,
     );
-
-    // Safety 1: cooldown check
     const last = this.lastHeal.get(anomaly.service) || 0;
     if (Date.now() - last < this.COOLDOWN_MS) {
       this.logger.log(`⏳ Cooldown active for ${anomaly.service}, skipping heal`);
       return;
     }
-
-    // Safety 2: human approval gate (non-critical)
     if (process.env.AI_HUMAN_APPROVAL === 'true' && anomaly.severity !== 'CRITICAL') {
       this.logger.log('⏸  Waiting for human approval (non-critical)');
       return;
     }
-
-    // Action: scale up (real k8s)
     await this.scaleUp(anomaly.service);
     this.lastHeal.set(anomaly.service, Date.now());
   }
@@ -68,5 +76,28 @@ export class HealerService {
     const target = Math.min(current + 1, this.MAX_REPLICAS);
     this.logger.log(`📈 Auto-healing: scaling ${service} ${current} → ${target}`);
     await this.k8s.scaleDeployment(service, target);
+  }
+
+  // Scale DOWN — দীর্ঘ সময় স্বাভাবিক থাকলে, ধীরে replica কমাও
+  private async considerScaleDown(service: string, streak: number) {
+    // যথেষ্ট সময় স্বাভাবিক না থাকলে কিছু করো না
+    if (streak < this.HEALTHY_STREAK_NEEDED) return;
+
+    // scale down cooldown (flapping এড়াতে)
+    const lastDown = this.lastScaleDown.get(service) || 0;
+    if (Date.now() - lastDown < this.SCALE_DOWN_COOLDOWN_MS) return;
+
+    // সাম্প্রতিক scale up-এর পর খুব দ্রুত নামিও না
+    const lastUp = this.lastHeal.get(service) || 0;
+    if (Date.now() - lastUp < this.SCALE_DOWN_COOLDOWN_MS) return;
+
+    const current = await this.k8s.getReplicas(service);
+    if (current <= this.MIN_REPLICAS) return; // ইতিমধ্যে min-এ
+
+    const target = Math.max(current - 1, this.MIN_REPLICAS);
+    this.logger.log(`📉 Scale-down: ${service} stable for a while, scaling ${current} → ${target}`);
+    await this.k8s.scaleDeployment(service, target);
+    this.lastScaleDown.set(service, Date.now());
+    this.healthyStreak.set(service, 0); // reset (একবারে এক ধাপ)
   }
 }
