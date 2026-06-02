@@ -5,6 +5,14 @@ import { AppModule } from './app.module';
 
 async function bootstrap() {
   const logger = new Logger('auth-service');
+  // Config validation — required env check
+  const requiredEnv = ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'DATABASE_URL'];
+  const missing = requiredEnv.filter((e) => !process.env[e]);
+  if (missing.length > 0) {
+    logger.error(`Missing required env: ${missing.join(', ')}`);
+    process.exit(1);
+  }
+
   const app = await NestFactory.create(AppModule);
 
   app.setGlobalPrefix('api/v1', { exclude: ['metrics'] });

@@ -5,6 +5,14 @@ import { AppModule } from './app.module';
 
 async function bootstrap() {
   const logger = new Logger('worker-service');
+  // Config validation — required env check
+  const requiredEnv = ['DATABASE_URL', 'NATS_URL'];
+  const missing = requiredEnv.filter((e) => !process.env[e]);
+  if (missing.length > 0) {
+    logger.error(`Missing required env: ${missing.join(', ')}`);
+    process.exit(1);
+  }
+
   const app = await NestFactory.create(AppModule);
 
   const swaggerConfig = new DocumentBuilder()
