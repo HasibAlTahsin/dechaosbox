@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { AppModule } from './app.module';
 
@@ -17,6 +18,15 @@ async function bootstrap() {
 
   app.enableCors({ origin: '*', credentials: true });
 
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('Auth Service API')
+    .setDescription('dechaosbox Auth Service endpoints')
+    .setVersion('1.0')
+    .addBearerAuth()
+    .build();
+  const swaggerDoc = SwaggerModule.createDocument(app, swaggerConfig);
+  SwaggerModule.setup('api/docs', app, swaggerDoc, { customSiteTitle: 'Auth Service Docs' });
+  logger.log(`📚 Swagger → http://localhost:${process.env.PORT ?? 3001}/api/docs`);
   const port = process.env.PORT ?? 3001;
   await app.listen(port, '0.0.0.0');
   logger.log(`🔐 Auth Service → http://localhost:${port}`);
