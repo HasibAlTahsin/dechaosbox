@@ -6,6 +6,8 @@ import { AppService } from './app.service';
 import { AnomalyDetectorService } from './detector/anomaly-detector.service';
 import { HealerService } from './healer/healer.service';
 import { K8sService } from './healer/k8s.service';
+import { PrismaService } from './prisma/prisma.service';
+import { MemoryService } from './memory/memory.service';
 
 @Module({
   imports: [
@@ -13,6 +15,6 @@ import { K8sService } from './healer/k8s.service';
     ScheduleModule.forRoot(),
   ],
   controllers: [AppController],
-  providers: [AppService, AnomalyDetectorService, HealerService, K8sService],
+  providers: [AppService, AnomalyDetectorService, HealerService, K8sService, PrismaService, MemoryService],
 })
 export class AppModule {}
