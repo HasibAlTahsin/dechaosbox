@@ -17,33 +17,6 @@
 
 ---
 
-##  Table of Contents
-
-1. [What is dechaosbox?](#-what-is-dechaosbox)
-2. [Key Features](#-key-features)
-3. [Architecture](#-architecture)
-4. [Tech Stack](#-tech-stack)
-5. [Repository Layout](#-repository-layout)
-6. [Prerequisites](#-prerequisites)
-7. [Configuration & Secrets](#-configuration--secrets)
-8. [Quick Start (Local Docker)](#-quick-start-local-docker)
-9. [Kubernetes Deployment](#-kubernetes-deployment)
-10. [CI/CD Pipeline](#-cicd-pipeline)
-11. [GitOps with ArgoCD](#-gitops-with-argocd)
-12. [TLS / SSL](#-tls--ssl)
-13. [Observability](#-observability)
-14. [The AI Engine](#-the-ai-engine)
-15. [Database Backup & Restore](#-database-backup--restore)
-16. [API Documentation (Swagger)](#-api-documentation-swagger)
-17. [Testing — The Complete Playbook](#-testing--the-complete-playbook)
-18. [Operations Cheat-Sheet](#-operations-cheat-sheet)
-19. [Troubleshooting](#-troubleshooting)
-20. [Production Hardening Checklist](#-production-hardening-checklist)
-21. [Roadmap / Day 61+](#-roadmap--day-61)
-22. [License](#-license)
-
----
-
 ##  What is dechaosbox?
 
 **dechaosbox** is a microservices-based deployment platform that runs its own **autonomous SRE (Site Reliability Engineering) brain**. While a normal platform just runs your services, dechaosbox continuously watches them and acts on its own:
@@ -994,7 +967,7 @@ bash infra/scripts/backup-db.sh
 
 ---
 
-##  Roadmap / Day 61+
+##  Roadmap
 
 These require a **real domain** (~$10–15/yr) and a **public cloud VM**:
 
