@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🤖 dechaosbox
+#  dechaosbox
 
 ### AI-Powered, Self-Healing & Self-Learning DevOps Platform
 
@@ -17,7 +17,7 @@
 
 ---
 
-## 📑 Table of Contents
+##  Table of Contents
 
 1. [What is dechaosbox?](#-what-is-dechaosbox)
 2. [Key Features](#-key-features)
@@ -44,7 +44,7 @@
 
 ---
 
-## 🚀 What is dechaosbox?
+##  What is dechaosbox?
 
 **dechaosbox** is a microservices-based deployment platform that runs its own **autonomous SRE (Site Reliability Engineering) brain**. While a normal platform just runs your services, dechaosbox continuously watches them and acts on its own:
 
@@ -61,7 +61,7 @@ It ships with everything a real production platform needs: a full **CI/CD pipeli
 
 ---
 
-## ✨ Key Features
+##  Key Features
 
 | Category | Capability |
 |---|---|
@@ -76,7 +76,7 @@ It ships with everything a real production platform needs: a full **CI/CD pipeli
 
 ---
 
-## 🏗 Architecture
+##  Architecture
 
 ```
                               ┌──────────────────────────┐
@@ -126,7 +126,7 @@ AI Engine (every 30s):
 
 ---
 
-## 🧰 Tech Stack
+##  Tech Stack
 
 | Layer | Technology |
 |---|---|
@@ -145,7 +145,7 @@ AI Engine (every 30s):
 
 ---
 
-## 📁 Repository Layout
+##  Repository Layout
 
 ```
 dechaosbox/
@@ -186,7 +186,7 @@ dechaosbox/
 
 ---
 
-## ✅ Prerequisites
+##  Prerequisites
 
 Install the following before you start:
 
@@ -214,9 +214,9 @@ k6 version
 
 ---
 
-## 🔐 Configuration & Secrets
+##  Configuration & Secrets
 
-> ⚠️ **Never commit real secrets.** All sensitive values live in a `.env` file (gitignored), a Kubernetes `Secret` (`dechaosbox-secrets`), or HashiCorp Vault. The repository only contains **placeholders**.
+>  **Never commit real secrets.** All sensitive values live in a `.env` file (gitignored), a Kubernetes `Secret` (`dechaosbox-secrets`), or HashiCorp Vault. The repository only contains **placeholders**.
 
 ### `.env.example`
 
@@ -275,7 +275,7 @@ unset GHTOKEN            # clear it from the shell
 
 ---
 
-## ⚡ Quick Start (Local Docker)
+##  Quick Start (Local Docker)
 
 For local development without Kubernetes:
 
@@ -313,7 +313,7 @@ curl http://localhost:3000/api/v1/health
 
 ---
 
-## ☸ Kubernetes Deployment
+##  Kubernetes Deployment
 
 ### Option 1 — Manual (first-time bootstrap)
 
@@ -355,7 +355,7 @@ Let **ArgoCD** deploy everything from Git (see the [GitOps section](#-gitops-wit
 
 ---
 
-## 🔄 CI/CD Pipeline
+##  CI/CD Pipeline
 
 **File:** `.github/workflows/deploy.yml`
 
@@ -377,11 +377,11 @@ Key points:
 - `fail-fast: false` so one service failing doesn't cancel the others.
 - Lint and tests are **non-blocking** (`|| true`) so style issues don't block delivery; the build itself (TypeScript compile) **is** blocking — a real compile error stops the bad image from ever reaching the cluster.
 
-> 💡 **Tip:** run `cd services/<svc> && npx tsc --noEmit` locally before pushing to catch TypeScript errors early. **Note:** `tsc` does **not** validate NestJS dependency injection — a missing provider compiles fine but crashes at runtime, so still check pod logs after deploy.
+>  **Tip:** run `cd services/<svc> && npx tsc --noEmit` locally before pushing to catch TypeScript errors early. **Note:** `tsc` does **not** validate NestJS dependency injection — a missing provider compiles fine but crashes at runtime, so still check pod logs after deploy.
 
 ---
 
-## 🐙 GitOps with ArgoCD
+##  GitOps with ArgoCD
 
 ### Install
 
@@ -439,7 +439,7 @@ kubectl rollout restart deployment <service> -n production   # pull the new :lat
 
 ---
 
-## 🔒 TLS / SSL
+##  TLS / SSL
 
 TLS is handled by **cert-manager** + **Traefik** (k3s built-in).
 
@@ -494,7 +494,7 @@ curl -k https://dechaosbox.local/api/v1/health
 
 ---
 
-## 📊 Observability
+##  Observability
 
 ### Metrics — Prometheus
 
@@ -544,7 +544,7 @@ curl -s -G "http://localhost:3100/loki/api/v1/query_range" \
 | URL | `http://localhost:3100` |
 | Login | `admin` / `<GRAFANA_ADMIN_PASSWORD>` |
 
-> ⚠️ Set the admin password via the `GF_SECURITY_ADMIN_PASSWORD` env var (in `.env` / compose), never hard-code it. After first login, manage additional users under **Administration → Users** (each gets their own user ID and role: Admin / Editor / Viewer).
+>  Set the admin password via the `GF_SECURITY_ADMIN_PASSWORD` env var (in `.env` / compose), never hard-code it. After first login, manage additional users under **Administration → Users** (each gets their own user ID and role: Admin / Editor / Viewer).
 
 #### Data sources
 
@@ -607,7 +607,7 @@ docker compose ps        # confirm grafana, prometheus, loki are Up
 
 ---
 
-## 🧠 The AI Engine
+##  The AI Engine
 
 The crown jewel. The AI Engine (`services/ai-engine`) runs a cron job **every 30 seconds** that scans all services and acts autonomously.
 
@@ -663,7 +663,7 @@ Stores every action and its outcome in the `ai_memory` table and recalls the bes
 
 ---
 
-## 💾 Database Backup & Restore
+##  Database Backup & Restore
 
 **Script:** `infra/scripts/backup-db.sh`
 
@@ -697,7 +697,7 @@ zcat ~/dechaosbox-backups/dechaosbox_<timestamp>.sql.gz | \
 
 ---
 
-## 📘 API Documentation (Swagger)
+##  API Documentation (Swagger)
 
 Every service serves interactive OpenAPI docs at **`/api/docs`**.
 
@@ -719,7 +719,7 @@ kubectl port-forward svc/auth-service 3001:80 -n production
 
 ---
 
-## 🧪 Testing — The Complete Playbook
+##  Testing — The Complete Playbook
 
 This is the section to run end-to-end and confirm **every** capability works.
 
@@ -781,9 +781,9 @@ watch -n 3 'kubectl get hpa -n production; echo ---; kubectl get pods -l app=api
 k6 run --insecure-skip-tls-verify tests/load/health-load.js
 ```
 
-✅ **Expected:** `api-gateway` HPA scales replicas **up** under load (2 → up to 10) and **down** after.
+ **Expected:** `api-gateway` HPA scales replicas **up** under load (2 → up to 10) and **down** after.
 
-> ⚠️ **k6 + HTTP/2 quirk:** k6's `check` may report failures even when the server returns `200` (an HTTP/2 timing artifact). Confirm with `--http-debug=full` — you'll see real `HTTP/2 200 OK` responses. The HPA scaling is the real proof the test worked.
+>  **k6 + HTTP/2 quirk:** k6's `check` may report failures even when the server returns `200` (an HTTP/2 timing artifact). Confirm with `--http-debug=full` — you'll see real `HTTP/2 200 OK` responses. The HPA scaling is the real proof the test worked.
 
 ### 3. Chaos test — proves Kubernetes self-healing
 
@@ -797,7 +797,7 @@ kubectl delete pod "$VICTIM" -n production --grace-period=0 --force
 kubectl get pods -l app=worker-service -n production
 ```
 
-✅ **Expected:** the deployment controller immediately creates a fresh pod to restore the desired replica count.
+ **Expected:** the deployment controller immediately creates a fresh pod to restore the desired replica count.
 
 ### 4. AI self-healing test — proves anomaly → scale + learning
 
@@ -813,13 +813,13 @@ POD=$(kubectl get pods -n production -l app=ai-engine --field-selector=status.ph
 kubectl logs "$POD" -n production | grep -iE "anomaly|scaling|memory|learned" | tail -8
 ```
 
-✅ **Expected log sequence:**
+ **Expected log sequence:**
 
 ```
-🧪 FORCE_ANOMALY active for project-service (test mode)
-🚨 Anomaly: project-service [HIGH] errorRate=50.0% confidence=0.90
-📈 Auto-healing: scaling project-service 2 → 3
-🧠 Memory learned: project-service:scale_up -> scale_up (new)
+ FORCE_ANOMALY active for project-service (test mode)
+ Anomaly: project-service [HIGH] errorRate=50.0% confidence=0.90
+ Auto-healing: scaling project-service 2 → 3
+ Memory learned: project-service:scale_up -> scale_up (new)
 ```
 
 **Confirm the AI wrote to its memory:**
@@ -831,7 +831,7 @@ kubectl exec -n production "$PG" -- \
   -c 'SELECT pattern, resolution, "successRate", "usageCount" FROM ai_memory;'
 ```
 
-✅ **Expected row:** `project-service:scale_up | scale_up | 1 | 1`
+ **Expected row:** `project-service:scale_up | scale_up | 1 | 1`
 
 **Always clean up after the test:**
 
@@ -848,7 +848,7 @@ curl -s -X POST http://localhost:3001/api/v1/auth/login \
   -H "Content-Type: application/json" -d '{"bad":"data"}'
 ```
 
-✅ **Expected:** a clean JSON error, no stack trace leaked:
+ **Expected:** a clean JSON error, no stack trace leaked:
 
 ```json
 {"statusCode":400,"message":["property bad should not exist","email must be an email","password must be a string"],"timestamp":"...","path":"/api/v1/auth/login"}
@@ -886,7 +886,7 @@ cd ~/Desktop/dechaosbox && docker compose up -d
 # open http://localhost:3100  (admin / <GRAFANA_ADMIN_PASSWORD>)
 ```
 
-✅ **Expected — in the imported NestJS dashboard (ID 14244):**
+ **Expected — in the imported NestJS dashboard (ID 14244):**
 - request-rate panels move when you send traffic (`curl`/k6)
 - latency (p95/p99) panels populate
 - error-rate panels stay low when healthy, spike during a chaos/anomaly test
@@ -895,7 +895,7 @@ cd ~/Desktop/dechaosbox && docker compose up -d
 
 ---
 
-## 🛠 Operations Cheat-Sheet
+##  Operations Cheat-Sheet
 
 ### Web interfaces (local stack)
 
@@ -953,7 +953,7 @@ bash infra/scripts/backup-db.sh
 
 ---
 
-## 🔧 Troubleshooting
+##  Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -973,7 +973,7 @@ bash infra/scripts/backup-db.sh
 
 ---
 
-## 🛡 Production Hardening Checklist
+##  Production Hardening Checklist
 
 - [x] **Prisma connection pool** (`max=10`, idle + connect timeouts)
 - [x] **Centralized logging** (Promtail → Loki)
@@ -994,7 +994,7 @@ bash infra/scripts/backup-db.sh
 
 ---
 
-## 🗺 Roadmap / Day 61+
+##  Roadmap / Day 61+
 
 These require a **real domain** (~$10–15/yr) and a **public cloud VM**:
 
@@ -1010,7 +1010,7 @@ These require a **real domain** (~$10–15/yr) and a **public cloud VM**:
 
 ---
 
-## 📄 License
+##  License
 
 MIT — see [LICENSE](LICENSE).
 
@@ -1018,7 +1018,7 @@ MIT — see [LICENSE](LICENSE).
 
 <div align="center">
 
-**dechaosbox** — *it detects, it heals, it learns.* 🤖🧠☸️
+**dechaosbox** — *it detects, it heals, it learns.* 
 
 Built with NestJS · Kubernetes · ArgoCD · Prometheus · Loki
 
