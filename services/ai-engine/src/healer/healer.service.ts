@@ -15,12 +15,14 @@ export class HealerService {
   ];
   // Safety: cooldown — একই service বারবার heal না করা
   private lastHeal = new Map<string, number>();
+  private lastRollback = new Map<string, number>();
   private lastScaleDown = new Map<string, number>();
   // healthy streak — কতবার পরপর স্বাভাবিক দেখা গেছে (scale down সিদ্ধান্তে)
   private healthyStreak = new Map<string, number>();
   private readonly COOLDOWN_MS = 120000; // 2 min (scale up)
   private readonly SCALE_DOWN_COOLDOWN_MS = 300000; // 5 min (scale down — ধীর, নিরাপদ)
   private readonly MAX_REPLICAS = 6;
+  private readonly ROLLBACK_COOLDOWN_MS = 600000; // 10 min
   private readonly MIN_REPLICAS = 2;
   private readonly HEALTHY_STREAK_NEEDED = 4; // 4 × 30s = 2 min স্বাভাবিক থাকলে scale down
 
@@ -70,7 +72,8 @@ export class HealerService {
       return;
     }
     if (current >= this.MAX_REPLICAS) {
-      this.logger.warn(`⛔ ${service} already at max (${current}), not scaling`);
+      this.logger.warn(`⛔ ${service} at max (${current}) but still unhealthy → escalating to rollback`);
+      await this.escalateToRollback(service);
       return;
     }
     const target = Math.min(current + 1, this.MAX_REPLICAS);
@@ -79,6 +82,18 @@ export class HealerService {
   }
 
   // Scale DOWN — দীর্ঘ সময় স্বাভাবিক থাকলে, ধীরে replica কমাও
+  // Escalation: scale করেও কাজ হয়নি -> rollout restart (fresh pods, last resort)
+  private async escalateToRollback(service: string) {
+    const lastRb = this.lastRollback.get(service) || 0;
+    if (Date.now() - lastRb < this.ROLLBACK_COOLDOWN_MS) {
+      this.logger.log(`Rollback cooldown active for ${service}, skipping`);
+      return;
+    }
+    this.logger.warn(`AI Recovery: rolling restart ${service} (scale exhausted)`);
+    const ok = await this.k8s.rolloutRestart(service);
+    if (ok) this.lastRollback.set(service, Date.now());
+  }
+
   private async considerScaleDown(service: string, streak: number) {
     // যথেষ্ট সময় স্বাভাবিক না থাকলে কিছু করো না
     if (streak < this.HEALTHY_STREAK_NEEDED) return;
