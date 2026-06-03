@@ -33,6 +33,11 @@ spec:
           value: "http://prometheus:9090"
         - name: AI_HUMAN_APPROVAL
           value: "false"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: dechaosbox-secrets
+              key: DATABASE_URL
         resources:
           requests:
             cpu: "50m"

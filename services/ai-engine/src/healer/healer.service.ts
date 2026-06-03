@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { AnomalyDetectorService, Anomaly } from '../detector/anomaly-detector.service';
 import { K8sService } from './k8s.service';
+import { MemoryService } from '../memory/memory.service';
 
 @Injectable()
 export class HealerService {
@@ -29,6 +30,7 @@ export class HealerService {
   constructor(
     private readonly detector: AnomalyDetectorService,
     private readonly k8s: K8sService,
+    private readonly memory: MemoryService,
   ) {}
 
   @Cron(CronExpression.EVERY_30_SECONDS)
@@ -78,7 +80,8 @@ export class HealerService {
     }
     const target = Math.min(current + 1, this.MAX_REPLICAS);
     this.logger.log(`📈 Auto-healing: scaling ${service} ${current} → ${target}`);
-    await this.k8s.scaleDeployment(service, target);
+    const ok = await this.k8s.scaleDeployment(service, target);
+    await this.memory.record(`${service}:scale_up`, 'scale_up', ok);
   }
 
   // Scale DOWN — দীর্ঘ সময় স্বাভাবিক থাকলে, ধীরে replica কমাও
