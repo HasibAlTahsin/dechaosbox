@@ -164,7 +164,7 @@ It ships with everything a real production platform needs: a full **CI/CD pipeli
                               └───────────┬──────────────┘
                                           ▼
                               ┌──────────────────────────┐
-                              │   API Gateway (:3000)     │  auth, rate-limit, routing, versioning
+                              │   API Gateway (:3000)    │  auth, rate-limit, routing, versioning
                               └───────────┬──────────────┘
             ┌───────────────┬────────────┼─────────────┬────────────────┐
             ▼               ▼            ▼              ▼                ▼
@@ -175,7 +175,7 @@ It ships with everything a real production platform needs: a full **CI/CD pipeli
            │              │              │              │              │
            ▼              ▼              ▼              ▼              ▼
      ┌──────────────────────────────────────────────────────────────────────┐
-     │  PostgreSQL (RLS)   │   NATS JetStream   │   Redis   │   (Vault*)      │
+     │  PostgreSQL (RLS)   │   NATS JetStream   │   Redis   │   (Vault*)    │
      └──────────────────────────────────────────────────────────────────────┘
 
    Observability:  Prometheus (metrics)  •  Loki + Promtail (logs)
