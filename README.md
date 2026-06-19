@@ -22,7 +22,7 @@
 
 ---
 
-# 🧠 Research Layer — Hybrid LLM Remediation Framework
+# Research Layer — Hybrid LLM Remediation Framework
 
 ## Two layers in one system
 
