@@ -161,3 +161,12 @@ enum ChatRole {
   assistant
   system
 }
+
+model AiLearningState {
+  key       String   @id          // e.g. "theta"
+  value     Json
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@map("ai_learning_state")
+}
