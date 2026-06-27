@@ -41,6 +41,10 @@ export class LlmClient {
   private readonly orKey = process.env.OPENROUTER_API_KEY ?? '';
   private readonly orModel = process.env.OPENROUTER_MODEL ?? 'openai/gpt-oss-120b:free';
 
+  // ── Mistral (free Experiment plan) ──
+  private readonly mistralKey = process.env.MISTRAL_API_KEY ?? '';
+  private readonly mistralModel = process.env.MISTRAL_MODEL ?? 'mistral-small-latest';
+
   // ── Ollama (local final fallback) ──
   private readonly ollamaUrl = process.env.OLLAMA_URL ?? '';
   private readonly ollamaModel = process.env.OLLAMA_MODEL ?? 'qwen2.5:3b';
@@ -88,7 +92,7 @@ export class LlmClient {
   }
 
   private providerOrder(): string[] {
-    const all = ['cloudflare', 'gigachat', 'openrouter', 'ollama'];
+    const all = ['cloudflare', 'gigachat', 'openrouter', 'ollama', 'mistral'];
     const avail = all.filter(p => this.isConfigured(p));
     // put the chosen primary first
     return [this.primary, ...avail.filter(p => p !== this.primary)]
@@ -100,6 +104,7 @@ export class LlmClient {
       case 'cloudflare': return !!(this.cfAccount && this.cfToken);
       case 'gigachat':   return !!this.gigaAuth;
       case 'openrouter': return !!this.orKey;
+      case 'mistral':    return !!this.mistralKey;
       case 'ollama':     return !!this.ollamaUrl;
       default: return false;
     }
@@ -110,6 +115,7 @@ export class LlmClient {
       case 'cloudflare': return this.cloudflare(system, user, temperature, maxTokens);
       case 'gigachat':   return this.gigachat(system, user, temperature, maxTokens);
       case 'openrouter': return this.openrouter(system, user, temperature, maxTokens);
+      case 'mistral':    return this.mistral(system, user, temperature, maxTokens);
       case 'ollama':     return this.ollama(system, user, temperature, maxTokens);
       default: throw new Error(`Unknown provider ${p}`);
     }
@@ -213,6 +219,27 @@ export class LlmClient {
     return {
       text: json.choices?.[0]?.message?.content ?? '',
       provider: 'openrouter', model: this.orModel, latencyMs: Date.now() - start,
+      promptTokens: json.usage?.prompt_tokens, completionTokens: json.usage?.completion_tokens,
+    };
+  }
+
+  private async mistral(system: string, user: string, temperature: number, maxTokens: number): Promise<LlmCallResult> {
+    const start = Date.now();
+    const res = await fetch('https://api.mistral.ai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.mistralKey}` },
+      body: JSON.stringify({
+        model: this.mistralModel, temperature, max_tokens: maxTokens,
+        messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+      }),
+    });
+    if (!res.ok) throw new Error(`Mistral HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    const json: any = await res.json();
+    let text = json.choices?.[0]?.message?.content ?? '';
+    // strip ```json ... ``` fences so grounding can parse numericClaims
+    text = text.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/i, '').trim();
+    return {
+      text, provider: 'mistral', model: this.mistralModel, latencyMs: Date.now() - start,
       promptTokens: json.usage?.prompt_tokens, completionTokens: json.usage?.completion_tokens,
     };
   }
