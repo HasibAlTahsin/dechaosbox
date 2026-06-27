@@ -96,7 +96,13 @@ export class RcaService {
           ? Math.max(0, Math.min(1, o.confidence))
           : (parseFloat(o.confidence) >= 0 ? Math.max(0, Math.min(1, parseFloat(o.confidence))) : 0.4),
         evidence: Array.isArray(o.evidence) ? o.evidence.map(String) : [],
-        numericClaims: Array.isArray(o.numericClaims) ? o.numericClaims : [],
+        numericClaims: Array.isArray(o.numericClaims)
+          ? o.numericClaims.map((c: any) => ({
+              metric: c.metric,
+              claimedValue: c.claimedValue ?? c.value,
+              unit: c.unit ?? 'ratio',
+            }))
+          : [],
         recommendedAction: (o.recommendedAction ?? 'HUMAN_ESCALATION'),
         affectedServices: Array.isArray(o.affectedServices) ? o.affectedServices.map(String) : [],
         reasoning: String(o.reasoning ?? ''),
