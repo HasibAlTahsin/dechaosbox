@@ -20,8 +20,8 @@ spec:
       - name: ghcr-secret
       containers:
       - name: ai-engine
-        image: ghcr.io/hasibaltahsin/dechaosbox-ai-engine@sha256:2a9ca835564cfa9fbd757cd72a6058b1dfcbceda54dbabc2e3e8762980b7d7b0
-        imagePullPolicy: IfNotPresent
+        image: ghcr.io/hasibaltahsin/dechaosbox-ai-engine:latest
+        imagePullPolicy: Always
         ports:
         - containerPort: 3006
         env:
