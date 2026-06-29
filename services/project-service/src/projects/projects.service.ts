@@ -1,9 +1,18 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
+import { firstValueFrom } from 'rxjs';
 import { PrismaService } from '../prisma/prisma.service';
+
+const DEPLOY_SVC =
+  process.env.DEPLOY_SERVICE_URL ??
+  'http://deploy-service.production.svc.cluster.local:80';
 
 @Injectable()
 export class ProjectsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly http: HttpService,
+  ) {}
 
   async findAll(orgId: string) {
     return this.prisma.withRLS(orgId, (tx: any) =>
@@ -42,6 +51,19 @@ export class ProjectsService {
       tx.project.findFirst({ where: { id, orgId } }),
     );
     if (!project) throw new NotFoundException('Project not found');
-    return project;
+
+    // Downstream call to deploy-service — makes this endpoint fault-visible
+    // (a latency/abort fault on deploy-service now propagates to project-service p95)
+    let deployments: any = null;
+    try {
+      const res = await firstValueFrom(
+        this.http.get(`${DEPLOY_SVC}/api/v1/deploy/project/${id}`),
+      );
+      deployments = res.data;
+    } catch (e) {
+      deployments = { error: 'deploy-service unavailable' };
+    }
+
+    return { ...project, deployments };
   }
 }
