@@ -19,7 +19,7 @@ spec:
       - name: ghcr-secret
       containers:
       - name: project-service
-        image: ghcr.io/hasibaltahsin/dechaosbox-project-service:upgrade-d-1782721983
+        image: ghcr.io/hasibaltahsin/dechaosbox-project-service:upgrade-d-1782724374
         imagePullPolicy: Always
         ports:
         - containerPort: 3002
