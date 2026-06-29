@@ -2,6 +2,7 @@ import { Controller, Post, Body, Logger } from '@nestjs/common';
 import { RemediationOrchestrator } from './remediation.orchestrator';
 import { RuleBasedRemediation } from './baseline-rulebased';
 import { PureLlmRemediation } from './baseline-purellm';
+import { MicroRcaRemediation } from './baseline-microrca';
 import { Anomaly } from '../detector/anomaly-detector.service';
 
 @Controller('experiment')
@@ -11,6 +12,7 @@ export class ExperimentController {
     private readonly dechaosbox: RemediationOrchestrator,
     private readonly ruleBased: RuleBasedRemediation,
     private readonly pureLlm: PureLlmRemediation,
+    private readonly microRca: MicroRcaRemediation,
   ) {}
 
   /** Called by the experiment harness. Routes to the active pipeline, threads runId. */
@@ -28,6 +30,7 @@ export class ExperimentController {
     this.logger.log(`Experiment trigger: ${mode} ${body.service} run=${body.runId}`);
     if (mode === 'rulebased') return this.ruleBased.handle(anomaly, body.runId);
     if (mode === 'pure_llm')  return this.pureLlm.handle(anomaly, body.runId);
+    if (mode === 'microrca')  return this.microRca.handle(anomaly, body.runId);
     return this.dechaosbox.handle(anomaly, body.runId);
   }
 }

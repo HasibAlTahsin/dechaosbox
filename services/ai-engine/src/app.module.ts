@@ -16,6 +16,7 @@ import { SafetyModule } from './safety/safety.module';
 import { RemediationOrchestrator } from './safety/remediation.orchestrator';
 import { ExperimentController } from './safety/experiment.controller';
 import { RuleBasedRemediation } from './safety/baseline-rulebased';
+import { MicroRcaRemediation } from './safety/baseline-microrca';
 import { PureLlmRemediation } from './safety/baseline-purellm';
 
 @Module({
@@ -29,6 +30,7 @@ import { PureLlmRemediation } from './safety/baseline-purellm';
     SafetyModule,
   ],
   controllers: [AppController, ExperimentController],
-  providers: [AppService, AnomalyDetectorService, HealerService, K8sService, PrismaService, MemoryService, RemediationOrchestrator, RuleBasedRemediation, PureLlmRemediation],
+  providers: [AppService, AnomalyDetectorService, HealerService, K8sService, PrismaService, MemoryService, RemediationOrchestrator, RuleBasedRemediation,
+    MicroRcaRemediation, PureLlmRemediation],
 })
 export class AppModule {}
