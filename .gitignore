@@ -32,3 +32,8 @@ infra/scripts/seed-vault.sh
 *.bak2
 *.bak3
 docker-compose.yml.bak*
+experiments/harness/__pycache__/
+experiments/harness/*.bak.*
+experiments/harness/results.csv.CAMPAIGN.*
+experiments/harness/math
+analysis/

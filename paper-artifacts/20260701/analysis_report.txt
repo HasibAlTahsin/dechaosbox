@@ -1,0 +1,46 @@
+======================================================================
+dechaosbox CAMPAIGN ANALYSIS — Part C
+source: /home/kali/Desktop/dechaosbox/experiments/harness/results.csv   total rows: 144
+======================================================================
+
+## Per-pipeline summary
+pipeline      n  grnd%   esc%  empty  #cat  mttr5_med  lat_med_ms  tok_mean
+---------------------------------------------------------------------------
+rulebased    36  0.972  0.472      1     1     28.450      1060.0     0.000
+pure_llm     36  0.000  0.306      5     5     21.150     13300.0    4905.6
+microrca     36  0.972  0.000      1     1     11.000     131.000     0.000
+dechaosbox   36  0.833  0.722      6     4     18.250     11754.0    4742.0
+
+## RCA category distribution
+  rulebased   {'N/A': 35}
+  pure_llm    {'TRAFFIC': 2, 'DEPENDENCY': 8, 'CODE_BUG': 8, 'UNKNOWN': 9, 'RESOURCE': 4}
+  microrca    {'INFRA': 35}
+  dechaosbox  {'UNKNOWN': 9, 'TRAFFIC': 4, 'DEPENDENCY': 13, 'CODE_BUG': 4}
+
+## Grounding contrast (the dual-verification novelty)
+  pure_llm performs NO grounding verification; dechaosbox verifies LLM numeric claims against live PromQL.
+  rulebased   grounded=True 35/36  grounded=False  0
+  pure_llm    grounded=True  0/36  grounded=False 31
+  microrca    grounded=True 35/36  grounded=False  0
+  dechaosbox  grounded=True 30/36  grounded=False  0
+
+## Mann-Whitney U + Cliff's Delta: dechaosbox vs each baseline
+  (two-sided; effect-size magnitude in brackets)
+
+  Metric: MTTR (mttr_5pct)
+    dechaosbox vs rulebased   U= 774.000  p=0.1572       delta=+0.194 [small]
+    dechaosbox vs pure_llm    U= 514.500  p=0.134        delta=-0.206 [small]
+    dechaosbox vs microrca    U=  1186.0  p=1.39e-09     delta=+0.830 [large] *
+
+  Metric: decisionLatencyMs
+    dechaosbox vs rulebased   U=  1023.0  p=5.885e-11    delta=+0.949 [large] *
+    dechaosbox vs pure_llm    U= 373.000  p=0.1868       delta=-0.198 [small]
+    dechaosbox vs microrca    U=  1050.0  p=5.123e-12    delta=+1.000 [large] *
+
+## Honesty notes (for Threats to Validity)
+  - 13/144 runs returned an empty RCA (trigger exceeded the 300s timeout under load,
+    mostly slow-LLM pure_llm/dechaosbox runs and fast-recovering pod-kill s008). MTTR was still
+    measured for these and is retained; the empty RCA category is excluded from category counts.
+  - Reduced grid: 2 domains x 6 faults x intensity_level 3 x 3 reps (single-node VM constraint).
+  - grounded=True for rulebased/microrca is trivial (deterministic / metrics-only); the meaningful
+    grounding contrast is pure_llm (no verification, grounded=False) vs dechaosbox (verified).

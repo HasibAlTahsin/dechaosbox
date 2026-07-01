@@ -1,0 +1,128 @@
+{
+  "rulebased": {
+    "n": 36,
+    "grounded_true": 35,
+    "grounded_false": 0,
+    "grounded_rate": 0.972,
+    "escalation_rate": 0.472,
+    "empty_timeout": 1,
+    "category_diversity": 1,
+    "categories": {
+      "N/A": 35
+    },
+    "mttr5_median": 28.45,
+    "mttr5_mean": 51.62,
+    "latency_median_ms": 1060.0,
+    "tokens_mean": 0.0
+  },
+  "pure_llm": {
+    "n": 36,
+    "grounded_true": 0,
+    "grounded_false": 31,
+    "grounded_rate": 0.0,
+    "escalation_rate": 0.306,
+    "empty_timeout": 5,
+    "category_diversity": 5,
+    "categories": {
+      "TRAFFIC": 2,
+      "DEPENDENCY": 8,
+      "CODE_BUG": 8,
+      "UNKNOWN": 9,
+      "RESOURCE": 4
+    },
+    "mttr5_median": 21.15,
+    "mttr5_mean": 75.93,
+    "latency_median_ms": 13300.0,
+    "tokens_mean": 4905.6
+  },
+  "microrca": {
+    "n": 36,
+    "grounded_true": 35,
+    "grounded_false": 0,
+    "grounded_rate": 0.972,
+    "escalation_rate": 0.0,
+    "empty_timeout": 1,
+    "category_diversity": 1,
+    "categories": {
+      "INFRA": 35
+    },
+    "mttr5_median": 11.0,
+    "mttr5_mean": 11.75,
+    "latency_median_ms": 131.0,
+    "tokens_mean": 0.0
+  },
+  "dechaosbox": {
+    "n": 36,
+    "grounded_true": 30,
+    "grounded_false": 0,
+    "grounded_rate": 0.833,
+    "escalation_rate": 0.722,
+    "empty_timeout": 6,
+    "category_diversity": 4,
+    "categories": {
+      "UNKNOWN": 9,
+      "TRAFFIC": 4,
+      "DEPENDENCY": 13,
+      "CODE_BUG": 4
+    },
+    "mttr5_median": 18.25,
+    "mttr5_mean": 81.47,
+    "latency_median_ms": 11754.0,
+    "tokens_mean": 4742.0
+  },
+  "_tests": {
+    "MTTR (mttr_5pct)__dechaosbox_vs_rulebased": {
+      "U": 774.0,
+      "p_value": 0.1571622559220008,
+      "cliffs_delta": 0.19444444444444445,
+      "magnitude": "small",
+      "n_dechaosbox": 36,
+      "n_baseline": 36
+    },
+    "MTTR (mttr_5pct)__dechaosbox_vs_pure_llm": {
+      "U": 514.5,
+      "p_value": 0.13403494592143894,
+      "cliffs_delta": -0.20601851851851852,
+      "magnitude": "small",
+      "n_dechaosbox": 36,
+      "n_baseline": 36
+    },
+    "MTTR (mttr_5pct)__dechaosbox_vs_microrca": {
+      "U": 1186.0,
+      "p_value": 1.3898868265248606e-09,
+      "cliffs_delta": 0.8302469135802469,
+      "magnitude": "large",
+      "n_dechaosbox": 36,
+      "n_baseline": 36
+    },
+    "decisionLatencyMs__dechaosbox_vs_rulebased": {
+      "U": 1023.0,
+      "p_value": 5.885411213341744e-11,
+      "cliffs_delta": 0.9485714285714286,
+      "magnitude": "large",
+      "n_dechaosbox": 30,
+      "n_baseline": 35
+    },
+    "decisionLatencyMs__dechaosbox_vs_pure_llm": {
+      "U": 373.0,
+      "p_value": 0.1868345442281819,
+      "cliffs_delta": -0.1978494623655914,
+      "magnitude": "small",
+      "n_dechaosbox": 30,
+      "n_baseline": 31
+    },
+    "decisionLatencyMs__dechaosbox_vs_microrca": {
+      "U": 1050.0,
+      "p_value": 5.122508113547678e-12,
+      "cliffs_delta": 1.0,
+      "magnitude": "large",
+      "n_dechaosbox": 30,
+      "n_baseline": 35
+    }
+  },
+  "_meta": {
+    "total_rows": 144,
+    "source": "/home/kali/Desktop/dechaosbox/experiments/harness/results.csv",
+    "scipy": true
+  }
+}
