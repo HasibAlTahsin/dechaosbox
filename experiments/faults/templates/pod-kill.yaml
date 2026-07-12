@@ -1,0 +1,13 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: __NAME__
+  namespace: __NAMESPACE__
+spec:
+  action: pod-kill
+  mode: all
+  selector:
+    namespaces: [__NAMESPACE__]
+    labelSelectors:
+      __SELECTOR__: __SERVICE__
+  duration: __DURATION__

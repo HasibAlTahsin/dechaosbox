@@ -1,0 +1,15 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: __NAME__
+  namespace: __NAMESPACE__
+spec:
+  action: loss
+  mode: all
+  selector:
+    namespaces: [__NAMESPACE__]
+    labelSelectors:
+      __SELECTOR__: __SERVICE__
+  loss:
+    loss: "__INTENSITY__"
+  duration: __DURATION__

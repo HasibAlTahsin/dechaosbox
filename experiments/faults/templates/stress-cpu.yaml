@@ -1,0 +1,16 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata:
+  name: __NAME__
+  namespace: __NAMESPACE__
+spec:
+  mode: all
+  selector:
+    namespaces: [__NAMESPACE__]
+    labelSelectors:
+      __SELECTOR__: __SERVICE__
+  stressors:
+    cpu:
+      workers: __INTENSITY__
+      load: 100
+  duration: __DURATION__

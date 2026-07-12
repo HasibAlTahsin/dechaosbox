@@ -9,21 +9,23 @@ import os, sys, csv, json, time, subprocess, argparse, urllib.request, urllib.pa
 HARNESS_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATES   = os.path.join(HARNESS_DIR, '..', 'faults', 'templates')
 SCENARIOS   = os.path.join(HARNESS_DIR, 'scenarios.yaml')
-RESULTS     = os.path.join(HARNESS_DIR, 'results.csv')
+RESULTS     = os.path.join(HARNESS_DIR, os.environ.get('RESULTS_FILE','results.csv'))
 
 AI_ENGINE_URL = os.environ.get('AI_ENGINE_URL', 'http://localhost:3006')
 PROM_URL      = os.environ.get('PROM_URL', 'http://localhost:9090')
 PIPELINE      = os.environ.get('PIPELINE_MODE', 'dechaosbox')
+RCA_SAMPLES   = os.environ.get('RCA_SAMPLES', '5')
+LLM_MODEL     = os.environ.get('LLM_MODEL', 'mistral-small-latest')
 
 REPS          = int(os.environ.get('REPS', '5'))
 DETECT_WAIT   = int(os.environ.get('DETECT_WAIT', '5'))
 SETTLE_WAIT   = int(os.environ.get('SETTLE_WAIT', '15'))
-MTTR_TIMEOUT  = int(os.environ.get('MTTR_TIMEOUT', '180'))
+MTTR_TIMEOUT  = int(os.environ.get('MTTR_TIMEOUT', '120'))
 THROTTLE      = float(os.environ.get('THROTTLE', '1.2'))
 FAULT_DURATION= os.environ.get('FAULT_DURATION', '60s')
 
 CSV_FIELDS = [
-    'runId','pipeline','scenario_id','fault','domain','service','intensity','intensity_level','rep',
+    'runId','pipeline','rca_samples','llm_model','scenario_id','fault','domain','service','intensity','intensity_level','rep',
     'incidentId','rcaCategory','recommendedAction','C','B','H','R','theta','agreement',
     'grounded','autoExecuted','escalated','shadow',
     'decisionLatencyMs','llmLatencyMs','llmCostTokens',
@@ -38,7 +40,7 @@ def load_done():
     if os.path.exists(RESULTS):
         with open(RESULTS) as f:
             for row in csv.DictReader(f):
-                done.add((row['pipeline'], row['scenario_id'], row['rep']))
+                done.add((row['pipeline'], row.get('rca_samples',''), row['scenario_id'], row['rep']))
     return done
 
 def render_template(sc, name):
@@ -88,10 +90,10 @@ def trigger(svc, run_id, fault):
         return json.load(resp)
 
 def run_one(sc, rep, writer, fh):
-    run_id = f"{PIPELINE}-{sc['scenario_id']}-r{rep}"
+    run_id = f"{PIPELINE}-k{RCA_SAMPLES}-{sc['scenario_id']}-r{rep}"
     name = f"chaos-{sc['scenario_id']}-r{rep}".lower()[:50]
     row = {k: '' for k in CSV_FIELDS}
-    row.update({'runId':run_id,'pipeline':PIPELINE,'scenario_id':sc['scenario_id'],
+    row.update({'runId':run_id,'pipeline':PIPELINE,'rca_samples':RCA_SAMPLES,'llm_model':LLM_MODEL,'scenario_id':sc['scenario_id'],
                 'fault':sc['fault'],'domain':sc['domain'],'service':sc['service'],
                 'intensity':sc['intensity'],'intensity_level':sc['intensity_level'],'rep':rep})
     manifest = render_template(sc, name)
@@ -131,13 +133,13 @@ def main():
     writer = csv.DictWriter(fh, fieldnames=CSV_FIELDS)
     if new_file: writer.writeheader(); fh.flush()
     total = len(scenarios)*REPS
-    done_n = len([d for d in done if d[0]==PIPELINE])
+    done_n = len([d for d in done if d[0]==PIPELINE and (len(d)<2 or d[1]==RCA_SAMPLES)])
     print(f"Pipeline={PIPELINE}  scenarios={len(scenarios)}  reps={REPS}  total={total}  already_done={done_n}")
     n = 0
     for sc in scenarios:
         for rep in range(1, REPS+1):
             n += 1
-            key = (PIPELINE, sc['scenario_id'], str(rep))
+            key = (PIPELINE, RCA_SAMPLES, sc['scenario_id'], str(rep))
             if key in done:
                 continue
             t0 = time.time()
