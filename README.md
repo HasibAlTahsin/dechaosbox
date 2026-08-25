@@ -1,12 +1,12 @@
 <div align="center">
 
-#  dechaosbox
+# dechaosbox
 
 ### AI-Powered, Self-Healing & Self-Learning DevOps Platform
 
 *An autonomous platform that detects anomalies, heals itself, and learns from every action — built on Kubernetes with a full CI/CD + GitOps pipeline.*
 
-*Now extended with a **novel hybrid LLM-augmented deterministic remediation framework** — evidence fusion, grounded LLM root-cause analysis, risk-gated autonomy, and dual-domain evaluation.*
+*Extended with a **hybrid LLM-augmented deterministic remediation framework** whose defensible contribution is a **grounding check**: it verifies the LLM's numeric claims against live metrics before any action runs — the one safeguard that policy-based guardrails do not provide.*
 
 [![CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)]()
 [![GitOps](https://img.shields.io/badge/GitOps-ArgoCD-EF7B4D?logo=argo&logoColor=white)]()
@@ -16,7 +16,6 @@
 [![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)]()
 [![Research](https://img.shields.io/badge/Research-Hybrid%20LLM%20Remediation-8A2BE2)]()
 [![Grounding](https://img.shields.io/badge/Novelty-Dual--Verification%20Grounding-FF6B6B)]()
-[![Dual Domain](https://img.shields.io/badge/Evaluation-Dual--Domain-00B8A9)]()
 
 </div>
 
@@ -26,19 +25,65 @@
 
 ## Two layers in one system
 
-dechaosbox has grown from a self-healing platform into a **research framework** with two cooperating layers:
+dechaosbox has two cooperating layers:
 
-**Layer 1 — Production platform (the original system).** Detects anomalies from live metrics, heals by scaling / restarting, and learns outcomes in AI Memory. This is the platform described throughout the original README sections below.
+**Layer 1 — Production platform (the original system).** Detects anomalies from live metrics, heals by scaling / restarting, and learns outcomes in AI Memory. Documented in the sections below.
 
-**Layer 2 — Hybrid LLM remediation framework (the research contribution).** A safety-gated pipeline that turns raw telemetry into *verified, risk-assessed* remediation decisions. Its three novel contributions are:
+**Layer 2 — Hybrid LLM remediation framework (the research contribution).** A safety-gated pipeline that turns raw telemetry into *verified, risk-assessed* remediation decisions.
 
-| # | Contribution | What it does |
-|---|---|---|
-| 1 | **Dual-Verification Grounding Check** (primary novelty) | Every numeric claim the LLM makes (e.g. "error rate is 35%") is re-verified against raw Prometheus via canonical PromQL. If a claim deviates beyond ε = ±10%, the report is rejected and escalated — turning subjective "is the LLM hallucinating?" into a deterministic, measurable check. |
-| 2 | **Risk Scoring + Blast-Radius Gate** | A four-term, interpretable risk score `R = α(1−C) + βB + γ(1−H) + δ(1−A)` over confidence (C), BFS-computed blast radius (B), historical success (H) and self-consistency agreement (A). Auto-execute only when `R ≤ θ`; a HARD_BLOCK set (ROLLBACK_DEPLOY, DELETE_USER_DATA, RBAC_CHANGE) never auto-executes regardless of confidence. |
-| 3 | **Adaptive θ (threshold self-tuning)** | The system earns autonomy: θ rises when the rolling false-positive rate stays low and falls otherwise, clamped to [0.15, 0.50]. Frozen for controlled experiments via a kill switch. |
+## What the research actually contributes (and what it does not)
 
-A **SHADOW_MODE** runs the full pipeline and proposes actions without executing them, for safe validation before granting autonomy.
+The central, defensible contribution is **one thing**, and the honest evaluation
+is framed around it.
+
+### The grounding check (primary novelty)
+
+Policy- and permission-based guardrails — RBAC, Kyverno, OPA admission control —
+answer *"is this action allowed?"* They do **not** answer *"are the facts the
+model used to justify it actually true?"* The grounding check does exactly that:
+every numeric claim the LLM makes (e.g. "error rate is 35%") is re-verified
+against raw Prometheus via canonical PromQL. If a claim deviates beyond
+ε = ±10%, the report is rejected and escalated. This converts a subjective
+"is the LLM hallucinating?" question into a deterministic, measurable check — and
+it is the one safeguard the standard safety stack does not perform.
+
+Around that novelty sits a deterministic **safety envelope**:
+
+| Component | What it does |
+|---|---|
+| **Four-term risk gate** | Interpretable score `R = α(1−C) + βB + γ(1−H) + δ(1−A)` over confidence (C), BFS-computed blast radius (B), historical success (H) and self-consistency agreement (A). Auto-execute only when `R ≤ θ`. |
+| **Hard-block set** | `ROLLBACK_DEPLOY`, `DELETE_USER_DATA`, `RBAC_CHANGE` never auto-execute regardless of confidence or risk. |
+| **Human escalation (default)** | When grounding fails, risk exceeds θ, or the model declines to act, the incident goes to a human. |
+| **Adaptive θ** (secondary mechanism) | θ can rise as the rolling false-positive rate stays low and fall otherwise, clamped to `[0.15, 0.50]`. **Frozen at 0.30 for all controlled experiments** via a kill switch; evaluated only in a separate longitudinal study. |
+
+A **SHADOW_MODE** runs the full pipeline and proposes actions without executing
+them, for safe validation before autonomy is granted.
+
+### Honest results (what the evaluation found)
+
+We report the findings candidly, including where the system is only *competitive*
+rather than *superior* — a stance we consider a strength, not a weakness.
+
+- **Grounding works in both directions.** On live evidence it rejects a fabricated
+  claim (claimed 35% error rate, actual ~0%) and passes a truthful one,
+  deterministically — no LLM judgement required.
+- **The safety envelope, not diagnostic accuracy, is the contribution.**
+  Root-cause *category* accuracy is modest (0.24 strict, 0.77 lenient) and does
+  not improve with a larger model. The value is the gate that stops a confident
+  hallucination from executing — not the diagnosis itself.
+- **External benchmark — RCAEval RE2 (two systems, 180 injected failures).** For
+  service localization, dechaosbox reaches Avg@5 = 0.987 (Sock Shop) / 0.982
+  (Online Boutique), above the BARO baseline we reproduced with RCAEval's own code
+  (0.765 / 0.743). But an honest ablation shows a **trivial deviation-ranking
+  baseline with no LLM already reaches 0.973** on both systems, so the language
+  model's genuine contribution is a modest **+1.4 / +0.9** points of Avg@5 —
+  concentrated, as our analysis predicts, on propagating faults where symptom and
+  cause diverge. We report this rather than a headline "beats SOTA" claim.
+- **Escalation is dominated by the model declining to act**, not by the safety
+  layers — the human-in-the-loop behaviour the design intends.
+
+> These numbers come from the accompanying manuscript. The README intentionally
+> avoids over-claiming beyond what the paper reports.
 
 ---
 
@@ -51,14 +96,14 @@ anomaly
 Evidence Fusion ──► merges metrics (Prometheus) + logs (Loki) + traces (Tempo)
    │                 into one EvidenceBundle
    ▼
-LLM Root-Cause Analysis ──► k=5 self-consistency over an LLM (Cloudflare Llama-3.3-70B),
+LLM Root-Cause Analysis ──► k=5 self-consistency over an LLM (Mistral small primary),
    │                         majority-vote category + aggregated confidence + numeric claims
    ▼
 Grounding Check ──► re-verify each numeric claim against canonical PromQL (ε = ±10%)
    │                 ungrounded → escalate
    ▼
 Risk Assessment ──► R = α(1−C) + βB + γ(1−H) + δ(1−A); BFS blast radius; HARD_BLOCK
-   │                 R ≤ θ and grounded and not shadow → auto-execute, else escalate
+   │                 R ≤ θ and grounded and actionable and not shadow → auto-execute, else escalate
    ▼
 Execute / Escalate ──► k8s action + 90s Prometheus recovery probe
    │
@@ -72,42 +117,59 @@ Feedback ──► AI Memory (updates H) + AuditLog (R,C,B,H,A,θ,grounded,agree
 | Module | Purpose |
 |---|---|
 | `fusion/` | Evidence Fusion — Prometheus + Loki + Tempo into one bundle; domain-aware PromQL (dechaosbox vs Sock Shop metric names) |
-| `rca/` | LLM client (Cloudflare/GigaChat/OpenRouter/Ollama failover) + k=5 self-consistency RCA |
+| `rca/` | LLM client (Mistral primary; Cloudflare / GigaChat / OpenRouter / Ollama failover) + k=5 self-consistency RCA |
 | `grounding/` | Dual-verification grounding check (PromQL re-verification of numeric claims) |
 | `risk/` | Dependency graph + BFS blast radius, historical success, four-term risk scorer, HARD_BLOCK |
-| `safety/` | Adaptive θ, the remediation orchestrator, SHADOW_MODE, the two baselines, and the experiment controller |
+| `safety/` | Adaptive θ, the remediation orchestrator, SHADOW_MODE, the baselines, and the experiment controller |
 
 ---
 
 ## Evaluation framework
 
-The research is evaluated by comparing **three pipelines** under identical fault conditions, switchable by `PIPELINE_MODE`:
+The research compares **pipelines** under identical fault conditions, switchable
+by `PIPELINE_MODE`. All share the same anomaly detector, k8s executor, and 90s
+recovery probe — they differ **only** in decision logic, for a fair comparison.
 
 | Pipeline | Decision logic |
 |---|---|
 | `rulebased` | Classic Alertmanager-style fixed thresholds → fixed action. No LLM. |
 | `pure_llm` | Same LLM RCA, executes whatever the LLM says — no grounding, no risk gate. |
-| `dechaosbox` | Full hybrid: grounding + risk gate + adaptive θ. |
+| `dechaosbox` | Full hybrid: grounding + risk gate + escalation. |
 
-All three share the same anomaly detector, k8s executor, and 90s recovery probe — they differ only in decision logic, for a fair comparison. An `ExperimentController` exposes `POST /experiment/trigger` so an experiment harness can drive runs and thread a `runId` into every audit row.
+An `ExperimentController` exposes `POST /experiment/trigger` so a harness can drive
+runs and thread a `runId` into every audit row. The controlled campaign is a
+**648-run fault-injection study** across six fault types.
 
-### Two evaluation domains (generalization)
+### Live-cluster dual-domain evaluation (generalization)
 
 | Domain | System | Metric convention |
 |---|---|---|
 | 1 | dechaosbox platform (6 services, DevOps/control-plane) | `http_requests_total` |
 | 2 | Weaveworks Sock Shop (e-commerce benchmark) | `request_duration_seconds` |
 
-The fusion layer adapts its PromQL per domain, so one pipeline covers both. DeathStarBench is deferred to future work (requires 32 GB+ RAM); a complete deployment + fault-injection guide is released for reproducibility on adequate hardware.
+The fusion layer adapts its PromQL per domain, so one pipeline covers both.
+
+### External benchmark (RCAEval RE2)
+
+A separate, offline evaluation on the public **RCAEval RE2** dataset — RCAEval's
+own Sock Shop and Online Boutique systems (180 injected failures) — scored with
+RCAEval's own AC@k / Avg@5 metrics against its own baselines (BARO, n-sigma). This
+measures the *diagnostic component only* (grounding is not exercised on an offline
+dataset, stated honestly). Results and the honest ablation are summarized above.
+
+> DeathStarBench is deferred to future work (requires 32 GB+ RAM); a deployment +
+> fault-injection guide is released for reproducibility on adequate hardware.
 
 ### LLM provider stack
 
-Run-level failover across free providers (model fixed per experiment to avoid a confounded variable):
+Run-level failover across free providers (model fixed per experiment to avoid a
+confounded variable):
 
 | Provider | Role |
 |---|---|
-| Cloudflare Workers AI (Llama-3.3-70B) | primary |
-| GigaChat | secondary |
+| **Mistral AI** (`mistral-small-latest`) | **primary** (Russia-reachable, ~1B free tokens/month) |
+| Cloudflare Workers AI (Llama-3.3-70B) | alternative |
+| GigaChat | secondary (Russia-reachable) |
 | OpenRouter (gpt-oss-120b) | fallback |
 | Ollama (qwen2.5) | local fallback |
 
@@ -116,15 +178,13 @@ Run-level failover across free providers (model fixed per experiment to avoid a 
 - **Comprehensive audit trails** — every decision records R, C, B, H, A, θ, agreement, and grounding results.
 - **Hard-blocked permissions** — sensitive actions never auto-execute regardless of confidence.
 - **Built-in recovery** — 90s post-action Prometheus probe; failed outcomes lower H (self-correcting).
-- **Risk-stratified oversight** — adaptive θ routes low-risk grounded incidents to autonomy, escalates the rest; SHADOW_MODE recommended for initial rollout.
+- **Risk-stratified oversight** — the gate routes low-risk grounded incidents to autonomy and escalates the rest; SHADOW_MODE recommended for initial rollout.
 
 ---
 
-
 > The sections below document **Layer 1**, the production self-healing platform. The research layer above (**Layer 2**) builds on top of it.
 
-
-##  What is dechaosbox?
+## What is dechaosbox?
 
 **dechaosbox** is a microservices-based deployment platform that runs its own **autonomous SRE (Site Reliability Engineering) brain**. While a normal platform just runs your services, dechaosbox continuously watches them and acts on its own:
 
@@ -141,7 +201,7 @@ It ships with everything a real production platform needs: a full **CI/CD pipeli
 
 ---
 
-##  Key Features
+## Key Features
 
 | Category | Capability |
 |---|---|
@@ -156,9 +216,15 @@ It ships with everything a real production platform needs: a full **CI/CD pipeli
 
 ---
 
-##  Architecture
+## Architecture
 
 ```
+     ┌───────────────────────────┐
+     │  Web Dashboard (:3005)    │  Next.js 16 + React 19 (App Router)
+     │  live API status · reports │  React Query · Zustand · Tailwind 4
+     └────────────┬──────────────┘
+                  │  (calls the gateway API)
+                  ▼
                               ┌──────────────────────────┐
    Browser / CLI / curl  ───► │  Traefik Ingress (TLS)   │  https://dechaosbox.local
                               └───────────┬──────────────┘
@@ -206,12 +272,14 @@ AI Engine (every 30s):
 
 ---
 
-##  Tech Stack
+## Tech Stack
 
 | Layer | Technology |
 |---|---|
+| **Frontend** | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, TanStack React Query (server state), Zustand (client state), react-markdown + remark-gfm + react-syntax-highlighter (report rendering), lucide-react (icons) |
 | **Backend** | NestJS 10, TypeScript, Fastify (gateway), Express (services) |
-| **Database** | PostgreSQL 16, Prisma 7 ORM (`@prisma/adapter-pg`), Row-Level Security |
+| **Monorepo** | npm workspaces (`apps/*`, `services/*`, `packages/*`), `concurrently` for combined dev |
+| **Database** | PostgreSQL 16, Prisma ORM (`@prisma/adapter-pg`), Row-Level Security — centralized in `packages/database` |
 | **Messaging / Cache** | NATS JetStream, Redis 7 |
 | **Auth** | JWT (access + refresh), bcrypt, rate limiting (`@nestjs/throttler`) |
 | **AI Engine** | `@nestjs/schedule` (cron), `@kubernetes/client-node`, Prometheus query API |
@@ -219,19 +287,34 @@ AI Engine (every 30s):
 | **Ingress / TLS** | Traefik (k3s built-in), cert-manager |
 | **CI/CD** | GitHub Actions, GHCR, Trivy |
 | **GitOps** | ArgoCD |
-| **Observability** | Prometheus, `@willsoto/nestjs-prometheus` + `prom-client`, Loki, Promtail, Grafana, Tempo (Day 61+) |
+| **Observability** | Prometheus, `@willsoto/nestjs-prometheus` + `prom-client`, Loki, Promtail, Grafana, Tempo |
 | **Testing / Chaos** | k6 (load), `kubectl delete pod` / Chaos Mesh (chaos) |
 | **Docs** | `@nestjs/swagger` (OpenAPI) |
 
 ---
 
-##  Repository Layout
+## Repository Layout
+
+> **Monorepo (npm workspaces):** `apps/*` (frontend), `services/*` (backend microservices), `packages/*` (shared code). The root `package.json` orchestrates all three.
 
 ```
 dechaosbox/
 ├── .github/
 │   └── workflows/
 │       └── deploy.yml                  # CI/CD: test → Trivy → build → GHCR push
+├── apps/
+│   └── web/                            # :3005 — Next.js 16 + React 19 web dashboard
+│       └── src/
+│           ├── app/
+│           │   ├── layout.tsx          # root layout (App Router)
+│           │   ├── page.tsx            # main page
+│           │   └── providers.tsx       # React Query + client providers
+│           ├── components/
+│           │   └── ApiStatus.tsx       # live API-health indicator (polls every 30s)
+│           └── lib/
+│               └── api.ts              # typed API client (talks to the gateway)
+├── packages/
+│   └── database/                       # shared Prisma schema + client (db:push/generate/studio)
 ├── services/
 │   ├── api-gateway/                    # :3000 — Fastify, routing, rate-limit, metrics
 │   ├── auth-service/                   # :3001 — JWT login/register
@@ -244,6 +327,7 @@ dechaosbox/
 │           ├── healer/healer.service.ts               # scale up/down + rollback escalation
 │           ├── healer/k8s.service.ts                  # k8s API (scale, rollout restart)
 │           ├── memory/memory.service.ts               # AI Memory (pattern learning)
+│           ├── fusion/  rca/  grounding/  risk/  safety/   # research layer (Layer 2)
 │           └── prisma/prisma.service.ts               # DB access (pool)
 ├── infra/
 │   ├── kubernetes/
@@ -266,7 +350,7 @@ dechaosbox/
 
 ---
 
-##  Prerequisites
+## Prerequisites
 
 Install the following before you start:
 
@@ -294,9 +378,9 @@ k6 version
 
 ---
 
-##  Configuration & Secrets
+## Configuration & Secrets
 
->  **Never commit real secrets.** All sensitive values live in a `.env` file (gitignored), a Kubernetes `Secret` (`dechaosbox-secrets`), or HashiCorp Vault. The repository only contains **placeholders**.
+> **Never commit real secrets.** All sensitive values live in a `.env` file (gitignored), a Kubernetes `Secret` (`dechaosbox-secrets`), or HashiCorp Vault. The repository only contains **placeholders**. This includes the LLM API key — the `dechaosbox-llm` secret holds `MISTRAL_API_KEY` and must never be committed.
 
 ### `.env.example`
 
@@ -316,6 +400,11 @@ PROMETHEUS_URL=http://prometheus:9090
 AI_HUMAN_APPROVAL=false          # true = require human approval for non-critical heals
 # FORCE_ANOMALY=<service>         # TEST ONLY — forces an anomaly for a demo
 
+# LLM (research layer) — stored as the dechaosbox-llm k8s Secret, never committed
+LLM_PROVIDER=mistral
+MISTRAL_API_KEY=<your-mistral-key>
+MISTRAL_MODEL=mistral-small-latest
+
 # Observability
 GF_SECURITY_ADMIN_PASSWORD=<grafana-admin-password>   # Grafana admin login
 
@@ -326,13 +415,19 @@ VAULT_ADDR=http://vault:8200
 
 ### Kubernetes Secret
 
-The cluster reads secrets from a `Secret` named `dechaosbox-secrets`. Create it once (values are examples — use your own):
+The cluster reads secrets from a `Secret` named `dechaosbox-secrets` (and the LLM
+key from `dechaosbox-llm`). Create them once (values are examples — use your own):
 
 ```bash
 kubectl create secret generic dechaosbox-secrets -n production \
   --from-literal=DATABASE_URL='postgresql://USER:PASSWORD@postgres:5432/dechaosbox' \
   --from-literal=JWT_SECRET='...' \
   --from-literal=JWT_REFRESH_SECRET='...'
+
+kubectl create secret generic dechaosbox-llm -n production \
+  --from-literal=MISTRAL_API_KEY='...' \
+  --from-literal=MISTRAL_MODEL='mistral-small-latest' \
+  --from-literal=LLM_PROVIDER='mistral'
 ```
 
 ### GHCR pull secret (for private images)
@@ -355,7 +450,7 @@ unset GHTOKEN            # clear it from the shell
 
 ---
 
-##  Quick Start (Local Docker)
+## Quick Start (Local Docker)
 
 For local development without Kubernetes:
 
@@ -364,24 +459,33 @@ For local development without Kubernetes:
 git clone git@github.com:<your-username>/dechaosbox.git
 cd dechaosbox
 
-# 2. Configure
+# 2. Install all workspaces (apps + services + packages) from the root
+npm install
+
+# 3. Configure
 cp .env.example .env        # then fill in real values
 
-# 3. Bring up the full stack
+# 4. Bring up the infra + backend stack
 docker compose up -d
 
-# 4. Run database migrations
-cd services/auth-service && npx prisma migrate deploy && cd ../..
+# 5. Set up the database (shared package)
+npm run db:generate          # generate the Prisma client
+npm run db:push              # apply the schema
 
-# 5. Health check
+# 6. Run the web dashboard + gateway together (root dev script)
+npm run dev                  # concurrently: apps/web (:3005) + api-gateway (:3000)
+
+# 7. Health check
 curl http://localhost:3000/api/v1/health
 # → {"status":"ok","service":"dechaosbox-api-gateway","version":"1.0.0",...}
+# then open the dashboard at http://localhost:3005
 ```
 
 **Service endpoints (local):**
 
 | Service | URL | Notes |
 |---|---|---|
+| **Web Dashboard** | `http://localhost:3005` | **Next.js frontend** (`npm run dev` in `apps/web`) |
 | API Gateway | `http://localhost:3000` | prefix `/api`, URI versioning `v1` |
 | Auth | `http://localhost:3001` | `/api/v1` (login/register **only** here) |
 | Project | `http://localhost:3002` | `/api/v1` |
@@ -393,7 +497,7 @@ curl http://localhost:3000/api/v1/health
 
 ---
 
-##  Kubernetes Deployment
+## Kubernetes Deployment
 
 ### Option 1 — Manual (first-time bootstrap)
 
@@ -429,13 +533,13 @@ kubectl get pods -n production
 
 ### Option 2 — GitOps (recommended)
 
-Let **ArgoCD** deploy everything from Git (see the [GitOps section](#-gitops-with-argocd)). After ArgoCD is configured, you simply `git push` and the cluster converges automatically.
+Let **ArgoCD** deploy everything from Git (see the [GitOps section](#gitops-with-argocd)). After ArgoCD is configured, you simply `git push` and the cluster converges automatically.
 
 > **Images:** all six services use `ghcr.io/<owner-lowercase>/dechaosbox-<service>:latest` with `imagePullPolicy: Always` and `imagePullSecrets: [ghcr-secret]`. GHCR image names **must be lowercase**.
 
 ---
 
-##  CI/CD Pipeline
+## CI/CD Pipeline
 
 **File:** `.github/workflows/deploy.yml`
 
@@ -457,11 +561,11 @@ Key points:
 - `fail-fast: false` so one service failing doesn't cancel the others.
 - Lint and tests are **non-blocking** (`|| true`) so style issues don't block delivery; the build itself (TypeScript compile) **is** blocking — a real compile error stops the bad image from ever reaching the cluster.
 
->  **Tip:** run `cd services/<svc> && npx tsc --noEmit` locally before pushing to catch TypeScript errors early. **Note:** `tsc` does **not** validate NestJS dependency injection — a missing provider compiles fine but crashes at runtime, so still check pod logs after deploy.
+> **Tip:** run `cd services/<svc> && npx tsc --noEmit` locally before pushing to catch TypeScript errors early. **Note:** `tsc` does **not** validate NestJS dependency injection — a missing provider compiles fine but crashes at runtime, so still check pod logs after deploy.
 
 ---
 
-##  GitOps with ArgoCD
+## GitOps with ArgoCD
 
 ### Install
 
@@ -519,7 +623,7 @@ kubectl rollout restart deployment <service> -n production   # pull the new :lat
 
 ---
 
-##  TLS / SSL
+## TLS / SSL
 
 TLS is handled by **cert-manager** + **Traefik** (k3s built-in).
 
@@ -534,8 +638,8 @@ kubectl wait --for=condition=Ready pods --all -n cert-manager --timeout=120s
 
 | Issuer | Use | Status |
 |---|---|---|
-| `selfsigned-issuer` | **local** (no domain needed) | ✅ Ready, active now |
-| `letsencrypt-prod` | **production** (needs a real public domain) | created, activates on Day 61 |
+| `selfsigned-issuer` | **local** (no domain needed) | Ready, active now |
+| `letsencrypt-prod` | **production** (needs a real public domain) | created, activates with a real domain |
 
 ```yaml
 # selfsigned (local)
@@ -570,11 +674,11 @@ curl -k https://dechaosbox.local/api/v1/health
 # → HTTP/2 200, TLS 1.3, self-signed cert CN=dechaosbox.local
 ```
 
-> **Day 61 migration to real HTTPS** is a 2-line change: swap `selfsigned-issuer` → `letsencrypt-prod` in the `Certificate`, and `dechaosbox.local` → your real domain in the `Ingress`. Everything else stays the same.
+> **Migration to real HTTPS** is a 2-line change: swap `selfsigned-issuer` → `letsencrypt-prod` in the `Certificate`, and `dechaosbox.local` → your real domain in the `Ingress`. Everything else stays the same.
 
 ---
 
-##  Observability
+## Observability
 
 ### Metrics — Prometheus
 
@@ -615,7 +719,7 @@ curl -s -G "http://localhost:3100/loki/api/v1/query_range" \
 
 ### Dashboards — Grafana
 
-**Grafana** is the single pane of glass that visualizes everything: metrics from Prometheus, logs from Loki, and traces from Tempo. It runs in the local **Docker Compose** observability stack.
+**Grafana** visualizes everything: metrics from Prometheus, logs from Loki, and traces from Tempo. It runs in the local **Docker Compose** observability stack.
 
 #### Access
 
@@ -624,17 +728,17 @@ curl -s -G "http://localhost:3100/loki/api/v1/query_range" \
 | URL | `http://localhost:3100` |
 | Login | `admin` / `<GRAFANA_ADMIN_PASSWORD>` |
 
->  Set the admin password via the `GF_SECURITY_ADMIN_PASSWORD` env var (in `.env` / compose), never hard-code it. After first login, manage additional users under **Administration → Users** (each gets their own user ID and role: Admin / Editor / Viewer).
+> Set the admin password via the `GF_SECURITY_ADMIN_PASSWORD` env var (in `.env` / compose), never hard-code it. After first login, manage additional users under **Administration → Users**.
 
 #### Data sources
 
-After logging in, connect the backends under **Connections → Data sources**:
+Connect the backends under **Connections → Data sources**:
 
 | Data source | URL | Purpose |
 |---|---|---|
 | **Prometheus** | `http://prometheus:9090` | metrics (request rate, latency, errors, CPU/mem) |
 | **Loki** | `http://loki:3100` | logs (searchable by service / level) |
-| **Tempo** | `http://tempo:3200` | distributed traces (Day 61+) |
+| **Tempo** | `http://tempo:3200` | distributed traces |
 
 Click **Save & Test** on each — a green check means it's wired up.
 
@@ -647,11 +751,7 @@ Click **Save & Test** on each — a green check means it's wired up.
 | **NestJS / Node.js app metrics** | `14244` | per-service HTTP request rate, p95/p99 latency, error rate, event-loop lag |
 | **Node Exporter Full** | `1860` | host/node CPU, memory, disk, network |
 
-> These IDs are imported directly from [grafana.com/dashboards](https://grafana.com/grafana/dashboards/). You can also build custom panels on top of the platform's own metrics — e.g. `http_requests_total`, `http_request_duration_seconds_bucket` (exposed by every service at `/metrics`).
-
 #### Suggested custom panels
-
-Because every service exports its own metrics, you can build panels such as:
 
 ```promql
 # Requests per second, per service
@@ -668,26 +768,83 @@ sum(rate(http_requests_total{status=~"5.."}[5m])) by (job)
 sum(rate(http_requests_total{job="auth-service", route=~"/api/v1/auth/.*"}[5m])) by (route, status)
 ```
 
-> The auth panel above tracks login/register traffic and per-route status codes — handy for spotting failed-login spikes (potential brute-force) at a glance.
-
 #### Bringing up the observability stack
-
-The Grafana + Prometheus + Loki + Tempo stack lives in Docker Compose:
 
 ```bash
 cd ~/Desktop/dechaosbox
 docker compose up -d
 sleep 10
 docker compose ps        # confirm grafana, prometheus, loki are Up
-
 # then open http://localhost:3100
 ```
 
-> **Note on the current architecture:** the application services run on **Kubernetes**, while this Grafana stack runs in **Docker Compose** (from the Day 36–40 build). In-cluster, **Prometheus + Loki + Promtail** already run on Kubernetes (see above). For a fully unified view you can either point this Docker Grafana at the in-cluster Prometheus/Loki, or add a Grafana Deployment to the cluster — planned for the Day 61 migration.
+> **Note on the current architecture:** the application services run on **Kubernetes**, while this Grafana stack runs in **Docker Compose**. In-cluster, **Prometheus + Loki + Promtail** already run on Kubernetes. For a fully unified view, point this Docker Grafana at the in-cluster Prometheus/Loki, or add a Grafana Deployment to the cluster.
 
 ---
 
-##  The AI Engine
+## Frontend — Web Dashboard (`apps/web`)
+
+A lightweight **Next.js 16 (App Router) + React 19** web dashboard, written in
+TypeScript and styled with Tailwind CSS 4. It runs on port **3005** and talks to
+the platform through the API Gateway.
+
+### Stack
+
+| Concern | Library |
+|---|---|
+| Framework | Next.js 16 (App Router), React 19 |
+| Server state / data fetching | TanStack React Query (polling, caching) |
+| Client state | Zustand |
+| Report rendering | `react-markdown` + `remark-gfm` + `react-syntax-highlighter` |
+| Icons | `lucide-react` |
+| Styling | Tailwind CSS 4 |
+
+### What it does
+
+- **Typed API client.** `src/lib/api.ts` centralizes all backend calls through the
+  gateway with a single typed client, attaching the JWT from local storage
+  automatically. It covers `health`, `auth` (login, current-user), `projects`
+  (list, create), and `deployments` (trigger, rollback, status) — so the UI has a
+  complete, typed surface onto the platform's core operations.
+- **Live platform status.** The `ApiStatus` component polls the gateway's health
+  endpoint every 30 seconds via React Query and shows a live *Checking / Online /
+  Offline* indicator — so the dashboard reflects the real state of the backend
+  without a manual refresh.
+- **AI report / chat rendering.** The Markdown + syntax-highlighting stack
+  (`react-markdown`, `remark-gfm`, `react-syntax-highlighter`) renders AI/RCA
+  output — incident summaries and code/metric snippets — as formatted, readable
+  reports rather than raw text.
+- **State.** React Query handles server state (caching, 30s polling); Zustand holds
+  lightweight client state.
+
+> **Scope, stated honestly:** the API client is complete (auth, projects,
+> deployments, health), but the web app is intentionally a thin operator surface,
+> not the core of the project — the platform's substance is the backend and the
+> research layer, and the dashboard exists to drive and observe them. The
+> confirmed live UI feature is the health indicator; the auth/projects/deployment
+> operations are wired in the client and the Markdown stack is in place for
+> rendering AI reports.
+
+### Run it
+
+```bash
+# from the repo root (installs all workspaces)
+npm install
+
+# dev — dashboard + gateway together
+npm run dev                       # apps/web on http://localhost:3005
+
+# or just the web app
+npm run dev --workspace=apps/web  # http://localhost:3005
+
+# production build
+npm run build --workspace=apps/web
+npm run start --workspace=apps/web
+```
+
+---
+
+## The AI Engine
 
 The crown jewel. The AI Engine (`services/ai-engine`) runs a cron job **every 30 seconds** that scans all services and acts autonomously.
 
@@ -743,7 +900,7 @@ Stores every action and its outcome in the `ai_memory` table and recalls the bes
 
 ---
 
-##  Database Backup & Restore
+## Database Backup & Restore
 
 **Script:** `infra/scripts/backup-db.sh`
 
@@ -757,14 +914,6 @@ What it does:
 3. Saves a gzipped dump to `~/dechaosbox-backups/dechaosbox_<timestamp>.sql.gz`.
 4. Deletes backups older than **7 days**.
 
-Verify a backup contains your tables:
-
-```bash
-zcat ~/dechaosbox-backups/dechaosbox_*.sql.gz | grep "CREATE TABLE"
-# → ai_memory, audit_logs, chat_messages, deployments, organizations,
-#   project_envs, projects, users
-```
-
 Restore (into a fresh DB):
 
 ```bash
@@ -777,31 +926,20 @@ zcat ~/dechaosbox-backups/dechaosbox_<timestamp>.sql.gz | \
 
 ---
 
-##  API Documentation (Swagger)
+## API Documentation (Swagger)
 
 Every service serves interactive OpenAPI docs at **`/api/docs`**.
 
 ```bash
-# port-forward a service, then open the docs
 kubectl port-forward svc/auth-service 3001:80 -n production
 # open http://localhost:3001/api/docs
 ```
-
-| Service | Docs URL (after port-forward) |
-|---|---|
-| API Gateway | `http://localhost:3000/api/docs` |
-| Auth | `http://localhost:3001/api/docs` |
-| Project | `http://localhost:3002/api/docs` |
-| Deploy | `http://localhost:3003/api/docs` |
-| Worker | `http://localhost:3004/api/docs` |
 
 > The path is `/api/docs` (not `/api/v1/api/docs`).
 
 ---
 
-##  Testing — The Complete Playbook
-
-This is the section to run end-to-end and confirm **every** capability works.
+## Testing — The Complete Playbook
 
 ### 0. Health & sanity
 
@@ -819,40 +957,6 @@ npm test
 
 ### 2. Load test (k6) — proves HPA autoscaling
 
-**Install k6 (binary method — most reliable on Kali/Debian):**
-
-```bash
-cd /tmp
-VER=$(curl -s https://api.github.com/repos/grafana/k6/releases/latest | grep '"tag_name"' | cut -d'"' -f4)
-curl -sSL "https://github.com/grafana/k6/releases/download/$VER/k6-$VER-linux-amd64.tar.gz" -o k6.tar.gz
-tar xzf k6.tar.gz
-sudo install k6-*/k6 /usr/local/bin/k6
-k6 version
-```
-
-**Test script — `tests/load/health-load.js`:**
-
-```javascript
-import http from 'k6/http';
-import { check } from 'k6';
-
-export const options = {
-  insecureSkipTLSVerify: true,         // accept the self-signed cert (global option)
-  stages: [
-    { duration: '30s', target: 50 },
-    { duration: '1m',  target: 100 },
-    { duration: '30s', target: 0 },
-  ],
-};
-
-export default function () {
-  const res = http.get('https://dechaosbox.local/api/v1/health');
-  check(res, { 'status 200': (r) => r.status === 200 });
-}
-```
-
-**Run it, and watch HPA scale in a second terminal:**
-
 ```bash
 # terminal 1 — watch autoscaling live
 watch -n 3 'kubectl get hpa -n production; echo ---; kubectl get pods -l app=api-gateway --no-headers | wc -l'
@@ -861,143 +965,61 @@ watch -n 3 'kubectl get hpa -n production; echo ---; kubectl get pods -l app=api
 k6 run --insecure-skip-tls-verify tests/load/health-load.js
 ```
 
- **Expected:** `api-gateway` HPA scales replicas **up** under load (2 → up to 10) and **down** after.
+**Expected:** `api-gateway` HPA scales replicas **up** under load and **down** after.
 
->  **k6 + HTTP/2 quirk:** k6's `check` may report failures even when the server returns `200` (an HTTP/2 timing artifact). Confirm with `--http-debug=full` — you'll see real `HTTP/2 200 OK` responses. The HPA scaling is the real proof the test worked.
+> **k6 + HTTP/2 quirk:** k6's `check` may report failures even when the server returns `200` (an HTTP/2 timing artifact). Confirm with `--http-debug=full`. The HPA scaling is the real proof.
 
 ### 3. Chaos test — proves Kubernetes self-healing
 
 ```bash
-# Kill a pod and watch Kubernetes recreate it
-kubectl get pods -l app=worker-service -n production
 VICTIM=$(kubectl get pods -l app=worker-service -n production -o jsonpath='{.items[0].metadata.name}')
 kubectl delete pod "$VICTIM" -n production --grace-period=0 --force
-
-# within ~8-15s a replacement pod appears and reaches Running
 kubectl get pods -l app=worker-service -n production
 ```
 
- **Expected:** the deployment controller immediately creates a fresh pod to restore the desired replica count.
+**Expected:** the deployment controller immediately creates a fresh pod.
 
 ### 4. AI self-healing test — proves anomaly → scale + learning
 
-The AI Engine has a **test-only** environment override, `FORCE_ANOMALY`, to trigger a controlled anomaly.
-
 ```bash
-# 1. Force an anomaly on a service
 kubectl set env deployment/ai-engine FORCE_ANOMALY=project-service -n production
-
-# 2. Wait ~50s, then watch the AI react
 sleep 50
 POD=$(kubectl get pods -n production -l app=ai-engine --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')
 kubectl logs "$POD" -n production | grep -iE "anomaly|scaling|memory|learned" | tail -8
-```
-
- **Expected log sequence:**
-
-```
- FORCE_ANOMALY active for project-service (test mode)
- Anomaly: project-service [HIGH] errorRate=50.0% confidence=0.90
- Auto-healing: scaling project-service 2 → 3
- Memory learned: project-service:scale_up -> scale_up (new)
-```
-
-**Confirm the AI wrote to its memory:**
-
-```bash
-PG=$(kubectl get pods -n production -l app=postgres -o jsonpath='{.items[0].metadata.name}')
-kubectl exec -n production "$PG" -- \
-  psql -U <DB_USER> -d dechaosbox \
-  -c 'SELECT pattern, resolution, "successRate", "usageCount" FROM ai_memory;'
-```
-
- **Expected row:** `project-service:scale_up | scale_up | 1 | 1`
-
-**Always clean up after the test:**
-
-```bash
-kubectl set env deployment/ai-engine FORCE_ANOMALY- -n production
+kubectl set env deployment/ai-engine FORCE_ANOMALY- -n production   # cleanup
 kubectl scale deployment project-service --replicas=2 -n production
 ```
 
-### 5. Exception filter test — proves consistent error format
+### 5. Research-layer test — grounding catches a hallucination
 
 ```bash
-kubectl port-forward svc/auth-service 3001:80 -n production
-curl -s -X POST http://localhost:3001/api/v1/auth/login \
-  -H "Content-Type: application/json" -d '{"bad":"data"}'
+POD=$(kubectl get pods -n production -l app=ai-engine --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')
+# A fabricated errorRate=99% claim on a healthy service is REJECTED by grounding:
+kubectl exec -n production "$POD" -- node -e '
+const { PrometheusClient } = require("./dist/fusion/prometheus.client");
+const { GroundingService } = require("./dist/grounding/grounding.service");
+(async () => {
+  const g = new GroundingService(new PrometheusClient());
+  const r = await g.verify({ numericClaims: [{ metric: "errorRate", claimedValue: 0.99, unit: "ratio" }] },
+                           "auth-service", Math.floor(Date.now()/1000));
+  console.log("grounded:", r.grounded, "(should be false — hallucination caught)");
+})();
+'
 ```
 
- **Expected:** a clean JSON error, no stack trace leaked:
+**Expected:** `grounded: false` — the fabricated claim is rejected against live metrics.
 
-```json
-{"statusCode":400,"message":["property bad should not exist","email must be an email","password must be a string"],"timestamp":"...","path":"/api/v1/auth/login"}
-```
-
-### 6. Prisma connection pool — proves DB pooling
+### 6. Full GitOps round-trip
 
 ```bash
-kubectl logs -l app=auth-service -n production --tail=20 | grep -i prisma
-# → "Prisma connected (pool: max=10)"
-```
-
-### 7. Backup test
-
-```bash
-bash infra/scripts/backup-db.sh
-ls -lh ~/dechaosbox-backups/
-```
-
-### 8. Full GitOps round-trip
-
-```bash
-# make a trivial change, commit, push
 git commit -am "test: gitops round trip" && git push origin main
-# watch GitHub Actions go green, then:
 argocd app sync dechaosbox-production
 argocd app get dechaosbox-production    # Synced + Healthy
 ```
 
-### 9. Grafana dashboards — visual verification
-
-```bash
-# bring up the observability stack, then open Grafana
-cd ~/Desktop/dechaosbox && docker compose up -d
-# open http://localhost:3100  (admin / <GRAFANA_ADMIN_PASSWORD>)
-```
-
- **Expected — in the imported NestJS dashboard (ID 14244):**
-- request-rate panels move when you send traffic (`curl`/k6)
-- latency (p95/p99) panels populate
-- error-rate panels stay low when healthy, spike during a chaos/anomaly test
-
-> Run the **k6 load test (§2)** and watch the request-rate + latency panels react live — a great visual companion to the HPA scaling you see in `kubectl`. During the **AI self-healing test (§4)** you'll see the error-rate panel spike, then recover as the AI scales the service.
-
 ---
 
-##  Operations Cheat-Sheet
-
-### Web interfaces (local stack)
-
-| # | Interface | URL | Login |
-|---|---|---|---|
-| 1 | Frontend (Next.js) | `http://localhost:3005` | — |
-| 2 | API Gateway — Swagger | `http://localhost:3000/api/docs` | — |
-| 3 | **Grafana** (dashboards) | `http://localhost:3100` | `admin` / `<GRAFANA_ADMIN_PASSWORD>` |
-| 4 | Prometheus (targets/metrics) | `http://localhost:9090` | — |
-| 5 | Vault UI (secrets) | `http://localhost:8200/ui` | `<VAULT_TOKEN>` |
-| 6 | Prisma Studio (database) | `http://localhost:5555` | — |
-| 7 | cAdvisor (container metrics) | `http://localhost:8080` | — |
-
-### Restart the full local stack (after a reboot)
-
-```bash
-cd ~/Desktop/dechaosbox
-docker compose up -d
-sleep 10
-bash infra/scripts/unseal-vault.sh          # if using Vault
-docker compose ps --format "table {{.Name}}\t{{.Status}}"
-```
+## Operations Cheat-Sheet
 
 ### Kubernetes operations
 
@@ -1012,20 +1034,18 @@ free -h                                                 # node memory
 kubectl logs -l app=<service> -n production --tail=50
 kubectl logs <pod> -n production --previous             # crashed container's logs
 
-# --- Scale manually (e.g. to relieve memory pressure) ---
+# --- Scale manually ---
 kubectl scale deployment <service> --replicas=2 -n production
 
 # --- Restart a service (pull latest image) ---
 kubectl rollout restart deployment <service> -n production
 
-# --- Confirm which image a pod runs ---
-kubectl get pods -l app=<service> -n production \
-  -o jsonpath='{.items[0].spec.containers[0].image}'
+# --- Set research pipeline mode ---
+kubectl set env deployment/ai-engine PIPELINE_MODE=dechaosbox -n production   # or rulebased | pure_llm
 
 # --- ArgoCD ---
 kubectl port-forward svc/argocd-server -n argocd 8443:443 &
 argocd app sync dechaosbox-production
-argocd app get dechaosbox-production
 
 # --- Backup ---
 bash infra/scripts/backup-db.sh
@@ -1033,31 +1053,31 @@ bash infra/scripts/backup-db.sh
 
 ---
 
-##  Troubleshooting
+## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | `ImagePullBackOff` | wrong/missing GHCR pull secret, or image name has uppercase | recreate `ghcr-secret`; ensure image is `ghcr.io/<owner-lowercase>/...` |
 | GHCR push fails: *"repository name must be lowercase"* | GitHub username has capitals | lowercase the owner in CI (the "Lowercase owner" step) |
-| Pod `CrashLoopBackOff` right after adding a feature | NestJS **DI** error (provider not registered in `app.module.ts`) — `tsc` does **not** catch this | add the missing `providers: [...]` entry; check `kubectl logs <pod>` for `UnknownDependenciesException` |
+| Pod `CrashLoopBackOff` right after adding a feature | NestJS **DI** error (provider not registered in a module) — `tsc` does **not** catch this | add the missing `providers: [...]` entry; check `kubectl logs <pod>` for `UnknownDependenciesException` |
 | CI build fails: *"Property 'X' does not exist"* | a whole-file rewrite deleted a custom method (e.g. `withRLS`) | restore from `git show HEAD~1:<path>` and merge; **always `grep` for custom methods before rewriting a file** |
 | Prisma client missing at runtime | Dockerfile didn't run `npx prisma generate` / didn't copy `.prisma` | add `RUN npx prisma generate` in the builder stage and copy `@prisma` + `.prisma` to the production stage |
-| `letsencrypt-prod` issuer `READY: False` | no public domain (expected locally) | use `selfsigned-issuer` locally; switch on Day 61 with a real domain |
+| RCA returns empty `numericClaims` | provider field-name mismatch (`value` vs `claimedValue`) | normalize both in the RCA parser: `c.claimedValue ?? c.value` |
+| Grounding rejects a *true* claim | ε too tight, or the metric is noisy | widen ε per-metric, or drop a structurally-noisy metric from grounding (see the false-positive discussion in the research notes) |
+| `letsencrypt-prod` issuer `READY: False` | no public domain (expected locally) | use `selfsigned-issuer` locally; switch with a real domain |
 | Promtail running but Loki has no logs | wrong `__path__` / missing CRI parse stage | use `static_configs` with `__path__: /var/log/pods/*/*/*.log` and a `pipeline_stages: [{cri: {}}]` |
 | k6 reports ~98% failed but server is fine | HTTP/2 + self-signed check-timing quirk | verify with `--http-debug=full`; trust the real `200 OK` responses |
-| HPA over-scales to 10 pods on a small node | limited local RAM | `kubectl scale deployment api-gateway --replicas=2 -n production`, or lower HPA max |
-| No internet inside the VM after reboot | VMware NAT service stopped | restart "VMware NAT Service" on the host / power-cycle the VM; check `resolv.conf` |
-| `apt` install of k6 fails (keyring parse) | k6 apt repo key format issue on Kali | remove the repo and use the **binary** install method (see Testing §2) |
+| Chaos Mesh controller CrashLoop, `AllInjected` stuck False | expiring webhook TLS cert on a long-lived cluster | `helm upgrade chaos-mesh chaos-mesh/chaos-mesh --version 2.6.3 --reuse-values` (re-runs the cert job) — do NOT delete the secret by hand |
 
-> **Editing tip:** prefer Python `str.replace()` over `sed` for editing YAML/TS — `sed` can fail silently on these files. And never paste multi-line heredocs into `zsh` with non-ASCII characters; write a `/tmp/*.py` file instead.
+> **Editing tip:** prefer Python `str.replace()` over `sed` for editing YAML/TS — `sed` can fail silently. Never paste multi-line heredocs into `zsh` with non-ASCII characters; write a `/tmp/*.py` file instead.
 
 ---
 
-##  Production Hardening Checklist
+## Production Hardening Checklist
 
 - [x] **Prisma connection pool** (`max=10`, idle + connect timeouts)
 - [x] **Centralized logging** (Promtail → Loki)
-- [x] **Dashboards** (Grafana — metrics + logs + traces, imported NestJS/Node dashboards)
+- [x] **Dashboards** (Grafana — metrics + logs + traces)
 - [x] **API documentation** (Swagger on all services)
 - [x] **Config validation** (required env checked at startup; fail-fast)
 - [x] **Global exception filter** (consistent JSON, no stack-trace leaks)
@@ -1071,26 +1091,27 @@ bash infra/scripts/backup-db.sh
 - [x] **GitOps** (ArgoCD auto-sync + self-heal + auto-prune)
 - [x] **Secrets** out of Git (k8s Secret / Vault / `.env`)
 - [x] **RBAC** for the AI Engine (`ai-engine-sa`)
+- [x] **Research layer** (grounding + risk gate + hard-block + escalation)
 
 ---
 
-##  Roadmap
+## Roadmap
 
 These require a **real domain** (~$10–15/yr) and a **public cloud VM**:
 
-- [ ] Point a real domain's DNS at the cloud cluster
-- [ ] Switch `Certificate`/`Ingress` from `selfsigned-issuer` → `letsencrypt-prod` (real, browser-trusted HTTPS)
+- [ ] Point a real domain's DNS at the cloud cluster; switch to `letsencrypt-prod` (browser-trusted HTTPS)
 - [ ] **Cloudflare** in front: WAF, DDoS protection, CDN, rate limiting
 - [ ] OpenTelemetry distributed tracing (Tempo) for full multi-modal observability
 - [ ] Chaos Mesh for scheduled, automated fault-injection experiments
 - [ ] Kubecost for per-namespace cloud cost monitoring
 - [ ] Multi-region disaster recovery
+- [ ] **Research:** per-metric grounding tolerance + a false-positive audit harness; DeathStarBench as a third evaluation domain on 32 GB+ hardware
 
 > **Why migration is easy:** every service already uses GHCR images and ArgoCD GitOps, so the cloud cluster just syncs the same repo. The platform is **migration-ready by design**.
 
 ---
 
-##  License
+## License
 
 MIT — see [LICENSE](LICENSE).
 
@@ -1098,7 +1119,7 @@ MIT — see [LICENSE](LICENSE).
 
 <div align="center">
 
-**dechaosbox** — *it detects, it heals, it learns.* 
+**dechaosbox** — *it detects, it heals, it learns — and it verifies before it acts.*
 
 Built with NestJS · Kubernetes · ArgoCD · Prometheus · Loki
 
