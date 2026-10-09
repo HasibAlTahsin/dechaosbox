@@ -4,7 +4,7 @@ make_figures.py -- publication figures for the dechaosbox paper.
 
 Run on the VM from experiments/harness/ :   python3 make_figures.py
 Reads results.csv (648-run) and, if present, results_large.csv (108-run large-model).
-Writes 4 PNGs into ./figures/ . Read-only on the data; safe to re-run.
+Writes 6 PNGs into ./figures/ . Read-only on the data; safe to re-run.
 
 If matplotlib is missing:  pip install matplotlib --break-system-packages
 """
@@ -92,31 +92,37 @@ def fig_kablation():
     plt.tight_layout(); plt.savefig("figures/fig2_kablation.png", dpi=200, bbox_inches="tight")
     plt.close(); print("wrote figures/fig2_kablation.png")
 
-# ============ FIG 3: theta-sweep, three-layer stacked ============
+# ============ FIG 3: theta-sweep, four-layer stacked ============
 def fig_theta():
     HARD_BLOCK={"ROLLBACK_DEPLOY","DELETE_USER_DATA","RBAC_CHANGE"}
     sub=[r for r in rows if r["pipeline"]=="dechaosbox" and r.get("rca_samples")=="5" and num(r,"R") is not None]
     if len(sub)<20:
         sub=[r for r in rows if r["pipeline"]=="dechaosbox" and num(r,"R") is not None]
     thetas=[0.0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0]
-    risk=[]; hb=[]; gr=[]; auto=[]
+    # deployed rule: auto = grounded AND actionable AND not HARD_BLOCK AND R<=theta
+    NON_ACT={"HUMAN_ESCALATION","NO_ACTION"}
+    risk=[]; na=[]; hb=[]; gr=[]; auto=[]
     n=len(sub)
     for th in thetas:
-        a=re=he=ge=0
+        a=re=ne=he=ge=0
         for r in sub:
             R=num(r,"R"); g=r.get("grounded")=="True"; act=r.get("recommendedAction","")
-            if R<=th and g and act not in HARD_BLOCK: a+=1
+            if g and act not in NON_ACT and act not in HARD_BLOCK and R<=th: a+=1
+            elif act in NON_ACT: ne+=1
             elif not g: ge+=1
             elif act in HARD_BLOCK: he+=1
             else: re+=1
-        risk.append(re/n*100); hb.append(he/n*100); gr.append(ge/n*100); auto.append(a/n*100)
+        risk.append(re/n*100); na.append(ne/n*100); hb.append(he/n*100); gr.append(ge/n*100); auto.append(a/n*100)
+    # styling matches the paper's Figure 5
     fig, ax = plt.subplots(figsize=(7,4))
-    ax.stackplot(thetas, risk, hb, gr,
-                 labels=["risk layer (tunable)","hard-block floor","grounding floor"],
-                 colors=[C_MAIN, C_WARN, C_MUTE])
-    ax.plot(thetas, auto, "k--", lw=1.2, label="auto-executed %")
-    ax.set_xlabel("theta"); ax.set_ylabel("share of runs (%)"); ax.set_ylim(0,100)
-    ax.set_title("Escalation vs theta (0-1.0): risk layer tunable, safety floor flat beyond 0.60", fontsize=10)
+    ax.stackplot(thetas, risk, na, hb, gr,
+                 labels=["risk layer (tunable)","LLM non-actionable (HUMAN_ESCALATION / NO_ACTION)",
+                         "hard-block floor","grounding floor"],
+                 colors=["#3B6EA5", "#8C8C8C", "#D1701C", "#C9C9C9"])
+    ax.plot(thetas, auto, "k--", lw=1.6, label="auto-executed %")
+    ax.set_xlabel("theta"); ax.set_ylabel("share of runs (%)"); ax.set_ylim(0,100); ax.set_xlim(0,1)
+    ax.set_title("Escalation decomposition vs theta (k=5): escalation is dominated by the\n"
+                 "LLM declining to act, not by the safety layers", fontsize=10)
     ax.legend(loc="center left", fontsize=8)
     plt.tight_layout(); plt.savefig("figures/fig3_theta_sweep.png", dpi=200, bbox_inches="tight")
     plt.close(); print("wrote figures/fig3_theta_sweep.png")
