@@ -4,9 +4,9 @@
 
 ### AI-Powered, Self-Healing & Self-Learning DevOps Platform
 
-*An autonomous platform that detects anomalies, heals itself, and learns from every action — built on Kubernetes with a full CI/CD + GitOps pipeline.*
+*An autonomous platform that detects anomalies, heals itself, and learns from every action - built on Kubernetes with a full CI/CD + GitOps pipeline.*
 
-*Extended with a **hybrid LLM-augmented deterministic remediation framework** whose defensible contribution is a **grounding check**: it verifies the LLM's numeric claims against live metrics before any action runs — the one safeguard that policy-based guardrails do not provide.*
+*Extended with a **hybrid LLM-augmented deterministic remediation framework** whose defensible contribution is a **grounding check**: it verifies the LLM's numeric claims against live metrics before any action runs - the one safeguard that policy-based guardrails do not provide.*
 
 [![CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)]()
 [![GitOps](https://img.shields.io/badge/GitOps-ArgoCD-EF7B4D?logo=argo&logoColor=white)]()
@@ -21,15 +21,15 @@
 
 ---
 
-# Research Layer — Hybrid LLM Remediation Framework
+# Research Layer - Hybrid LLM Remediation Framework
 
 ## Two layers in one system
 
 dechaosbox has two cooperating layers:
 
-**Layer 1 — Production platform (the original system).** Detects anomalies from live metrics, heals by scaling / restarting, and learns outcomes in AI Memory. Documented in the sections below.
+**Layer 1: Production platform (the original system).** Detects anomalies from live metrics, heals by scaling / restarting, and learns outcomes in AI Memory. Documented in the sections below.
 
-**Layer 2 — Hybrid LLM remediation framework (the research contribution).** A safety-gated pipeline that turns raw telemetry into *verified, risk-assessed* remediation decisions.
+**Layer 2: Hybrid LLM remediation framework (the research contribution).** A safety-gated pipeline that turns raw telemetry into *verified, risk-assessed* remediation decisions.
 
 ## What the research actually contributes (and what it does not)
 
@@ -38,20 +38,20 @@ is framed around it.
 
 ### The grounding check (primary novelty)
 
-Policy- and permission-based guardrails — RBAC, Kyverno, OPA admission control —
+Policy- and permission-based guardrails - RBAC, Kyverno, OPA admission control -
 answer *"is this action allowed?"* They do **not** answer *"are the facts the
 model used to justify it actually true?"* The grounding check does exactly that:
 every numeric claim the LLM makes (e.g. "error rate is 35%") is re-verified
 against raw Prometheus via canonical PromQL. If a claim deviates beyond
 ε = ±10%, the report is rejected and escalated. This converts a subjective
-"is the LLM hallucinating?" question into a deterministic, measurable check — and
+"is the LLM hallucinating?" question into a deterministic, measurable check and
 it is the one safeguard the standard safety stack does not perform.
 
 Around that novelty sits a deterministic **safety envelope**:
 
 | Component | What it does |
 |---|---|
-| **Four-term risk gate** | Interpretable score `R = α(1−C) + βB + γ(1−H) + δ(1−A)` over confidence (C), BFS-computed blast radius (B), historical success (H) and self-consistency agreement (A). Auto-execute only when `R ≤ θ`. |
+| **Four-term risk gate** | Interpretable score `R = α(1-C) + βB + γ(1-H) + δ(1-A)` over confidence (C), BFS-computed blast radius (B), historical success (H) and self-consistency agreement (A). Auto-execute only when `R ≤ θ`. |
 | **Hard-block set** | `ROLLBACK_DEPLOY`, `DELETE_USER_DATA`, `RBAC_CHANGE` never auto-execute regardless of confidence or risk. |
 | **Human escalation (default)** | When grounding fails, risk exceeds θ, or the model declines to act, the incident goes to a human. |
 | **Adaptive θ** (secondary mechanism) | θ can rise as the rolling false-positive rate stays low and fall otherwise, clamped to `[0.15, 0.50]`. **Frozen at 0.30 for all controlled experiments** via a kill switch; evaluated only in a separate longitudinal study. |
@@ -62,25 +62,25 @@ them, for safe validation before autonomy is granted.
 ### Honest results (what the evaluation found)
 
 We report the findings candidly, including where the system is only *competitive*
-rather than *superior* — a stance we consider a strength, not a weakness.
+rather than *superior* - a stance we consider a strength, not a weakness.
 
 - **Grounding works in both directions.** On live evidence it rejects a fabricated
   claim (claimed 35% error rate, actual ~0%) and passes a truthful one,
-  deterministically — no LLM judgement required.
+  deterministically - no LLM judgement required.
 - **The safety envelope, not diagnostic accuracy, is the contribution.**
   Root-cause *category* accuracy is modest (0.24 strict, 0.77 lenient) and does
   not improve with a larger model. The value is the gate that stops a confident
-  hallucination from executing — not the diagnosis itself.
-- **External benchmark — RCAEval RE2 (two systems, 180 injected failures).** For
+  hallucination from executing - not the diagnosis itself.
+- **External benchmark - RCAEval RE2 (two systems, 180 injected failures).** For
   service localization, dechaosbox reaches Avg@5 = 0.987 (Sock Shop) / 0.982
   (Online Boutique), above the BARO baseline we reproduced with RCAEval's own code
   (0.765 / 0.743). But an honest ablation shows a **trivial deviation-ranking
   baseline with no LLM already reaches 0.973** on both systems, so the language
-  model's genuine contribution is a modest **+1.4 / +0.9** points of Avg@5 —
+  model's genuine contribution is a modest **+1.4 / +0.9** points of Avg@5 -
   concentrated, as our analysis predicts, on propagating faults where symptom and
   cause diverge. We report this rather than a headline "beats SOTA" claim.
 - **Escalation is dominated by the model declining to act**, not by the safety
-  layers — the human-in-the-loop behaviour the design intends.
+  layers - the human-in-the-loop behaviour the design intends.
 
 > These numbers come from the accompanying manuscript. The README intentionally
 > avoids over-claiming beyond what the paper reports.
@@ -102,7 +102,7 @@ LLM Root-Cause Analysis ──► k=5 self-consistency over an LLM (Mistral smal
 Grounding Check ──► re-verify each numeric claim against canonical PromQL (ε = ±10%)
    │                 ungrounded → escalate
    ▼
-Risk Assessment ──► R = α(1−C) + βB + γ(1−H) + δ(1−A); BFS blast radius; HARD_BLOCK
+Risk Assessment ──► R = α(1-C) + βB + γ(1-H) + δ(1-A); BFS blast radius; HARD_BLOCK
    │                 R ≤ θ and grounded and actionable and not shadow → auto-execute, else escalate
    ▼
 Execute / Escalate ──► k8s action + 90s Prometheus recovery probe
@@ -116,7 +116,7 @@ Feedback ──► AI Memory (updates H) + AuditLog (R,C,B,H,A,θ,grounded,agree
 
 | Module | Purpose |
 |---|---|
-| `fusion/` | Evidence Fusion — Prometheus + Loki + Tempo into one bundle; domain-aware PromQL (dechaosbox vs Sock Shop metric names) |
+| `fusion/` | Evidence Fusion - Prometheus + Loki + Tempo into one bundle; domain-aware PromQL (dechaosbox vs Sock Shop metric names) |
 | `rca/` | LLM client (Mistral primary; Cloudflare / GigaChat / OpenRouter / Ollama failover) + k=5 self-consistency RCA |
 | `grounding/` | Dual-verification grounding check (PromQL re-verification of numeric claims) |
 | `risk/` | Dependency graph + BFS blast radius, historical success, four-term risk scorer, HARD_BLOCK |
@@ -128,12 +128,12 @@ Feedback ──► AI Memory (updates H) + AuditLog (R,C,B,H,A,θ,grounded,agree
 
 The research compares **pipelines** under identical fault conditions, switchable
 by `PIPELINE_MODE`. All share the same anomaly detector, k8s executor, and 90s
-recovery probe — they differ **only** in decision logic, for a fair comparison.
+recovery probe - they differ **only** in decision logic, for a fair comparison.
 
 | Pipeline | Decision logic |
 |---|---|
 | `rulebased` | Classic Alertmanager-style fixed thresholds → fixed action. No LLM. |
-| `pure_llm` | Same LLM RCA, executes whatever the LLM says — no grounding, no risk gate. |
+| `pure_llm` | Same LLM RCA, executes whatever the LLM says - no grounding, no risk gate. |
 | `dechaosbox` | Full hybrid: grounding + risk gate + escalation. |
 
 An `ExperimentController` exposes `POST /experiment/trigger` so a harness can drive
@@ -151,8 +151,8 @@ The fusion layer adapts its PromQL per domain, so one pipeline covers both.
 
 ### External benchmark (RCAEval RE2)
 
-A separate, offline evaluation on the public **RCAEval RE2** dataset — RCAEval's
-own Sock Shop and Online Boutique systems (180 injected failures) — scored with
+A separate, offline evaluation on the public **RCAEval RE2** dataset - RCAEval's
+own Sock Shop and Online Boutique systems (180 injected failures) - scored with
 RCAEval's own AC@k / Avg@5 metrics against its own baselines (BARO, n-sigma). This
 measures the *diagnostic component only* (grounding is not exercised on an offline
 dataset, stated honestly). Results and the honest ablation are summarized above.
@@ -175,10 +175,10 @@ confounded variable):
 
 ### Responsible deployment
 
-- **Comprehensive audit trails** — every decision records R, C, B, H, A, θ, agreement, and grounding results.
-- **Hard-blocked permissions** — sensitive actions never auto-execute regardless of confidence.
-- **Built-in recovery** — 90s post-action Prometheus probe; failed outcomes lower H (self-correcting).
-- **Risk-stratified oversight** — the gate routes low-risk grounded incidents to autonomy and escalates the rest; SHADOW_MODE recommended for initial rollout.
+- **Comprehensive audit trails** - every decision records R, C, B, H, A, θ, agreement, and grounding results.
+- **Hard-blocked permissions** - sensitive actions never auto-execute regardless of confidence.
+- **Built-in recovery** - 90s post-action Prometheus probe; failed outcomes lower H (self-correcting).
+- **Risk-stratified oversight** - the gate routes low-risk grounded incidents to autonomy and escalates the rest; SHADOW_MODE recommended for initial rollout.
 
 ---
 
@@ -195,9 +195,9 @@ confounded variable):
 It ships with everything a real production platform needs: a full **CI/CD pipeline**, **GitOps** delivery, **TLS**, centralized **metrics + logs**, automated **database backups**, and **API documentation**.
 
 > **Three independent layers of self-healing run simultaneously:**
-> 1. **AI Engine** — anomaly → scale / restart / scale-down + learning
-> 2. **Kubernetes HPA** — CPU-based autoscaling under load
-> 3. **Kubernetes controllers** — recreate any pod that dies
+> 1. **AI Engine** - anomaly → scale / restart / scale-down + learning
+> 2. **Kubernetes HPA** - CPU-based autoscaling under load
+> 3. **Kubernetes controllers** - recreate any pod that dies
 
 ---
 
@@ -279,7 +279,7 @@ AI Engine (every 30s):
 | **Frontend** | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, TanStack React Query (server state), Zustand (client state), react-markdown + remark-gfm + react-syntax-highlighter (report rendering), lucide-react (icons) |
 | **Backend** | NestJS 10, TypeScript, Fastify (gateway), Express (services) |
 | **Monorepo** | npm workspaces (`apps/*`, `services/*`, `packages/*`), `concurrently` for combined dev |
-| **Database** | PostgreSQL 16, Prisma ORM (`@prisma/adapter-pg`), Row-Level Security — centralized in `packages/database` |
+| **Database** | PostgreSQL 16, Prisma ORM (`@prisma/adapter-pg`), Row-Level Security - centralized in `packages/database` |
 | **Messaging / Cache** | NATS JetStream, Redis 7 |
 | **Auth** | JWT (access + refresh), bcrypt, rate limiting (`@nestjs/throttler`) |
 | **AI Engine** | `@nestjs/schedule` (cron), `@kubernetes/client-node`, Prometheus query API |
@@ -303,7 +303,7 @@ dechaosbox/
 │   └── workflows/
 │       └── deploy.yml                  # CI/CD: test → Trivy → build → GHCR push
 ├── apps/
-│   └── web/                            # :3005 — Next.js 16 + React 19 web dashboard
+│   └── web/                            # :3005 - Next.js 16 + React 19 web dashboard
 │       └── src/
 │           ├── app/
 │           │   ├── layout.tsx          # root layout (App Router)
@@ -316,12 +316,12 @@ dechaosbox/
 ├── packages/
 │   └── database/                       # shared Prisma schema + client (db:push/generate/studio)
 ├── services/
-│   ├── api-gateway/                    # :3000 — Fastify, routing, rate-limit, metrics
-│   ├── auth-service/                   # :3001 — JWT login/register
-│   ├── project-service/                # :3002 — projects (uses RLS via withRLS)
-│   ├── deploy-service/                 # :3003 — deployments (RLS), rollback endpoint
-│   ├── worker-service/                 # :3004 — async jobs over NATS
-│   └── ai-engine/                      # :3006 — anomaly detection + self-healing + memory
+│   ├── api-gateway/                    # :3000 - Fastify, routing, rate-limit, metrics
+│   ├── auth-service/                   # :3001 - JWT login/register
+│   ├── project-service/                # :3002 - projects (uses RLS via withRLS)
+│   ├── deploy-service/                 # :3003 - deployments (RLS), rollback endpoint
+│   ├── worker-service/                 # :3004 - async jobs over NATS
+│   └── ai-engine/                      # :3006 - anomaly detection + self-healing + memory
 │       └── src/
 │           ├── detector/anomaly-detector.service.ts   # multi-metric detection
 │           ├── healer/healer.service.ts               # scale up/down + rollback escalation
@@ -364,7 +364,7 @@ Install the following before you start:
 | **argocd** CLI | v3.x | GitOps control (optional but recommended) |
 | **k6** | v2.x | load testing |
 
-> **k3s note:** k3s ships with a built-in **Traefik** ingress controller — you do **not** need NGINX or Helm.
+> **k3s note:** k3s ships with a built-in **Traefik** ingress controller - you do **not** need NGINX or Helm.
 
 Verify:
 
@@ -380,7 +380,7 @@ k6 version
 
 ## Configuration & Secrets
 
-> **Never commit real secrets.** All sensitive values live in a `.env` file (gitignored), a Kubernetes `Secret` (`dechaosbox-secrets`), or HashiCorp Vault. The repository only contains **placeholders**. This includes the LLM API key — the `dechaosbox-llm` secret holds `MISTRAL_API_KEY` and must never be committed.
+> **Never commit real secrets.** All sensitive values live in a `.env` file (gitignored), a Kubernetes `Secret` (`dechaosbox-secrets`), or HashiCorp Vault. The repository only contains **placeholders**. This includes the LLM API key - the `dechaosbox-llm` secret holds `MISTRAL_API_KEY` and must never be committed.
 
 ### `.env.example`
 
@@ -398,7 +398,7 @@ NATS_URL=nats://nats:4222
 # AI Engine
 PROMETHEUS_URL=http://prometheus:9090
 AI_HUMAN_APPROVAL=false          # true = require human approval for non-critical heals
-# FORCE_ANOMALY=<service>         # TEST ONLY — forces an anomaly for a demo
+# FORCE_ANOMALY=<service>         # TEST ONLY - forces an anomaly for a demo
 
 # LLM (research layer) — stored as the dechaosbox-llm k8s Secret, never committed
 LLM_PROVIDER=mistral
@@ -416,7 +416,7 @@ VAULT_ADDR=http://vault:8200
 ### Kubernetes Secret
 
 The cluster reads secrets from a `Secret` named `dechaosbox-secrets` (and the LLM
-key from `dechaosbox-llm`). Create them once (values are examples — use your own):
+key from `dechaosbox-llm`). Create them once (values are examples - use your own):
 
 ```bash
 kubectl create secret generic dechaosbox-secrets -n production \
@@ -499,7 +499,7 @@ curl http://localhost:3000/api/v1/health
 
 ## Kubernetes Deployment
 
-### Option 1 — Manual (first-time bootstrap)
+### Option 1 - Manual (first-time bootstrap)
 
 ```bash
 # 1. Namespace
@@ -531,7 +531,7 @@ kubectl apply -f infra/kubernetes/ingress/
 kubectl get pods -n production
 ```
 
-### Option 2 — GitOps (recommended)
+### Option 2 - GitOps (recommended)
 
 Let **ArgoCD** deploy everything from Git (see the [GitOps section](#gitops-with-argocd)). After ArgoCD is configured, you simply `git push` and the cluster converges automatically.
 
@@ -559,9 +559,9 @@ Key points:
 - Uses **`GITHUB_TOKEN`** for GHCR auth (no separate PAT needed for push).
 - A **"Lowercase owner"** step converts the GitHub username to lowercase for GHCR tags.
 - `fail-fast: false` so one service failing doesn't cancel the others.
-- Lint and tests are **non-blocking** (`|| true`) so style issues don't block delivery; the build itself (TypeScript compile) **is** blocking — a real compile error stops the bad image from ever reaching the cluster.
+- Lint and tests are **non-blocking** (`|| true`) so style issues don't block delivery; the build itself (TypeScript compile) **is** blocking - a real compile error stops the bad image from ever reaching the cluster.
 
-> **Tip:** run `cd services/<svc> && npx tsc --noEmit` locally before pushing to catch TypeScript errors early. **Note:** `tsc` does **not** validate NestJS dependency injection — a missing provider compiles fine but crashes at runtime, so still check pod logs after deploy.
+> **Tip:** run `cd services/<svc> && npx tsc --noEmit` locally before pushing to catch TypeScript errors early. **Note:** `tsc` does **not** validate NestJS dependency injection - a missing provider compiles fine but crashes at runtime, so still check pod logs after deploy.
 
 ---
 
@@ -680,7 +680,7 @@ curl -k https://dechaosbox.local/api/v1/health
 
 ## Observability
 
-### Metrics — Prometheus
+### Metrics - Prometheus
 
 Every service exposes Prometheus metrics at `/metrics`:
 
@@ -694,7 +694,7 @@ kubectl port-forward svc/prometheus 9090:9090 -n production
 # open http://localhost:9090
 ```
 
-### Logs — Loki + Promtail
+### Logs - Loki + Promtail
 
 - **Loki** (single-binary) stores logs centrally.
 - **Promtail** runs as a **DaemonSet** and tails every pod's logs from `/var/log/pods/*/*/*.log`, parses the containerd CRI format, labels by `namespace / pod / container`, and ships to Loki.
@@ -717,7 +717,7 @@ curl -s -G "http://localhost:3100/loki/api/v1/query_range" \
   --data-urlencode 'limit=10'
 ```
 
-### Dashboards — Grafana
+### Dashboards - Grafana
 
 **Grafana** visualizes everything: metrics from Prometheus, logs from Loki, and traces from Tempo. It runs in the local **Docker Compose** observability stack.
 
@@ -782,7 +782,7 @@ docker compose ps        # confirm grafana, prometheus, loki are Up
 
 ---
 
-## Frontend — Web Dashboard (`apps/web`)
+## Frontend - Web Dashboard (`apps/web`)
 
 A lightweight **Next.js 16 (App Router) + React 19** web dashboard, written in
 TypeScript and styled with Tailwind CSS 4. It runs on port **3005** and talks to
@@ -819,7 +819,7 @@ the platform through the API Gateway.
 
 > **Scope, stated honestly:** the API client is complete (auth, projects,
 > deployments, health), but the web app is intentionally a thin operator surface,
-> not the core of the project — the platform's substance is the backend and the
+> not the core of the project - the platform's substance is the backend and the
 > research layer, and the dashboard exists to drive and observe them. The
 > confirmed live UI feature is the health indicator; the auth/projects/deployment
 > operations are wired in the client and the Markdown stack is in place for
@@ -831,7 +831,7 @@ the platform through the API Gateway.
 # from the repo root (installs all workspaces)
 npm install
 
-# dev — dashboard + gateway together
+# dev - dashboard + gateway together
 npm run dev                       # apps/web on http://localhost:3005
 
 # or just the web app
@@ -848,7 +848,7 @@ npm run start --workspace=apps/web
 
 The crown jewel. The AI Engine (`services/ai-engine`) runs a cron job **every 30 seconds** that scans all services and acts autonomously.
 
-### 1. Detection — multi-metric (`anomaly-detector.service.ts`)
+### 1. Detection - multi-metric (`anomaly-detector.service.ts`)
 
 Pulls two signals from Prometheus and compares each against an **EWMA-smoothed baseline**:
 
@@ -859,7 +859,7 @@ Pulls two signals from Prometheus and compares each against an **EWMA-smoothed b
 
 Either signal raises an `Anomaly` (`HIGH_ERROR_RATE` or `HIGH_LATENCY`) with a severity and confidence.
 
-### 2. Healing — escalation (`healer.service.ts`)
+### 2. Healing - escalation (`healer.service.ts`)
 
 ```
 anomaly detected
@@ -878,11 +878,11 @@ when a service is stable for ~2 min (4 healthy scans):
 
 ### 3. Kubernetes actions (`k8s.service.ts`)
 
-- `scaleDeployment(name, replicas)` — patches the deployment scale subresource
-- `getReplicas(name)` — reads current replica count
-- `rolloutRestart(name)` — patches a template annotation to force fresh pods (equivalent to `kubectl rollout restart`)
+- `scaleDeployment(name, replicas)` - patches the deployment scale subresource
+- `getReplicas(name)` - reads current replica count
+- `rolloutRestart(name)` - patches a template annotation to force fresh pods (equivalent to `kubectl rollout restart`)
 
-### 4. AI Memory — learning (`memory.service.ts`)
+### 4. AI Memory - learning (`memory.service.ts`)
 
 Stores every action and its outcome in the `ai_memory` table and recalls the best past resolution.
 
@@ -890,11 +890,11 @@ Stores every action and its outcome in the `ai_memory` table and recalls the bes
 |---|---|
 | `pattern` | anomaly signature, e.g. `project-service:scale_up` |
 | `resolution` | action taken, e.g. `scale_up` |
-| `successRate` | rolling success ratio (0–1) |
+| `successRate` | rolling success ratio (0-1) |
 | `usageCount` | times this pattern was acted on |
 
-- **`record(pattern, resolution, success)`** — upserts; updates rolling `successRate` + `usageCount`.
-- **`recall(pattern)`** — returns the highest-success resolution (only if `successRate > 0.5`).
+- **`record(pattern, resolution, success)`** - upserts; updates rolling `successRate` + `usageCount`.
+- **`recall(pattern)`** - returns the highest-success resolution (only if `successRate > 0.5`).
 
 > The AI Engine needs `DATABASE_URL` (from `dechaosbox-secrets`) and `serviceAccountName: ai-engine-sa` (RBAC to scale/patch deployments and read pods).
 
@@ -939,7 +939,7 @@ kubectl port-forward svc/auth-service 3001:80 -n production
 
 ---
 
-## Testing — The Complete Playbook
+## Testing - The Complete Playbook
 
 ### 0. Health & sanity
 
@@ -955,13 +955,13 @@ cd services/<service>
 npm test
 ```
 
-### 2. Load test (k6) — proves HPA autoscaling
+### 2. Load test (k6) - proves HPA autoscaling
 
 ```bash
-# terminal 1 — watch autoscaling live
+# terminal 1 - watch autoscaling live
 watch -n 3 'kubectl get hpa -n production; echo ---; kubectl get pods -l app=api-gateway --no-headers | wc -l'
 
-# terminal 2 — generate load
+# terminal 2 - generate load
 k6 run --insecure-skip-tls-verify tests/load/health-load.js
 ```
 
@@ -969,7 +969,7 @@ k6 run --insecure-skip-tls-verify tests/load/health-load.js
 
 > **k6 + HTTP/2 quirk:** k6's `check` may report failures even when the server returns `200` (an HTTP/2 timing artifact). Confirm with `--http-debug=full`. The HPA scaling is the real proof.
 
-### 3. Chaos test — proves Kubernetes self-healing
+### 3. Chaos test - proves Kubernetes self-healing
 
 ```bash
 VICTIM=$(kubectl get pods -l app=worker-service -n production -o jsonpath='{.items[0].metadata.name}')
@@ -979,7 +979,7 @@ kubectl get pods -l app=worker-service -n production
 
 **Expected:** the deployment controller immediately creates a fresh pod.
 
-### 4. AI self-healing test — proves anomaly → scale + learning
+### 4. AI self-healing test - proves anomaly → scale + learning
 
 ```bash
 kubectl set env deployment/ai-engine FORCE_ANOMALY=project-service -n production
@@ -990,7 +990,7 @@ kubectl set env deployment/ai-engine FORCE_ANOMALY- -n production   # cleanup
 kubectl scale deployment project-service --replicas=2 -n production
 ```
 
-### 5. Research-layer test — grounding catches a hallucination
+### 5. Research-layer test - grounding catches a hallucination
 
 ```bash
 POD=$(kubectl get pods -n production -l app=ai-engine --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')
@@ -1007,7 +1007,7 @@ const { GroundingService } = require("./dist/grounding/grounding.service");
 '
 ```
 
-**Expected:** `grounded: false` — the fabricated claim is rejected against live metrics.
+**Expected:** `grounded: false` - the fabricated claim is rejected against live metrics.
 
 ### 6. Full GitOps round-trip
 
@@ -1059,7 +1059,7 @@ bash infra/scripts/backup-db.sh
 |---|---|---|
 | `ImagePullBackOff` | wrong/missing GHCR pull secret, or image name has uppercase | recreate `ghcr-secret`; ensure image is `ghcr.io/<owner-lowercase>/...` |
 | GHCR push fails: *"repository name must be lowercase"* | GitHub username has capitals | lowercase the owner in CI (the "Lowercase owner" step) |
-| Pod `CrashLoopBackOff` right after adding a feature | NestJS **DI** error (provider not registered in a module) — `tsc` does **not** catch this | add the missing `providers: [...]` entry; check `kubectl logs <pod>` for `UnknownDependenciesException` |
+| Pod `CrashLoopBackOff` right after adding a feature | NestJS **DI** error (provider not registered in a module) - `tsc` does **not** catch this | add the missing `providers: [...]` entry; check `kubectl logs <pod>` for `UnknownDependenciesException` |
 | CI build fails: *"Property 'X' does not exist"* | a whole-file rewrite deleted a custom method (e.g. `withRLS`) | restore from `git show HEAD~1:<path>` and merge; **always `grep` for custom methods before rewriting a file** |
 | Prisma client missing at runtime | Dockerfile didn't run `npx prisma generate` / didn't copy `.prisma` | add `RUN npx prisma generate` in the builder stage and copy `@prisma` + `.prisma` to the production stage |
 | RCA returns empty `numericClaims` | provider field-name mismatch (`value` vs `claimedValue`) | normalize both in the RCA parser: `c.claimedValue ?? c.value` |
@@ -1067,9 +1067,9 @@ bash infra/scripts/backup-db.sh
 | `letsencrypt-prod` issuer `READY: False` | no public domain (expected locally) | use `selfsigned-issuer` locally; switch with a real domain |
 | Promtail running but Loki has no logs | wrong `__path__` / missing CRI parse stage | use `static_configs` with `__path__: /var/log/pods/*/*/*.log` and a `pipeline_stages: [{cri: {}}]` |
 | k6 reports ~98% failed but server is fine | HTTP/2 + self-signed check-timing quirk | verify with `--http-debug=full`; trust the real `200 OK` responses |
-| Chaos Mesh controller CrashLoop, `AllInjected` stuck False | expiring webhook TLS cert on a long-lived cluster | `helm upgrade chaos-mesh chaos-mesh/chaos-mesh --version 2.6.3 --reuse-values` (re-runs the cert job) — do NOT delete the secret by hand |
+| Chaos Mesh controller CrashLoop, `AllInjected` stuck False | expiring webhook TLS cert on a long-lived cluster | `helm upgrade chaos-mesh chaos-mesh/chaos-mesh --version 2.6.3 --reuse-values` (re-runs the cert job) - do NOT delete the secret by hand |
 
-> **Editing tip:** prefer Python `str.replace()` over `sed` for editing YAML/TS — `sed` can fail silently. Never paste multi-line heredocs into `zsh` with non-ASCII characters; write a `/tmp/*.py` file instead.
+> **Editing tip:** prefer Python `str.replace()` over `sed` for editing YAML/TS - `sed` can fail silently. Never paste multi-line heredocs into `zsh` with non-ASCII characters; write a `/tmp/*.py` file instead.
 
 ---
 
@@ -1077,7 +1077,7 @@ bash infra/scripts/backup-db.sh
 
 - [x] **Prisma connection pool** (`max=10`, idle + connect timeouts)
 - [x] **Centralized logging** (Promtail → Loki)
-- [x] **Dashboards** (Grafana — metrics + logs + traces)
+- [x] **Dashboards** (Grafana - metrics + logs + traces)
 - [x] **API documentation** (Swagger on all services)
 - [x] **Config validation** (required env checked at startup; fail-fast)
 - [x] **Global exception filter** (consistent JSON, no stack-trace leaks)
@@ -1097,7 +1097,7 @@ bash infra/scripts/backup-db.sh
 
 ## Roadmap
 
-These require a **real domain** (~$10–15/yr) and a **public cloud VM**:
+These require a **real domain** (~$10-15/yr) and a **public cloud VM**:
 
 - [ ] Point a real domain's DNS at the cloud cluster; switch to `letsencrypt-prod` (browser-trusted HTTPS)
 - [ ] **Cloudflare** in front: WAF, DDoS protection, CDN, rate limiting
@@ -1113,13 +1113,13 @@ These require a **real domain** (~$10–15/yr) and a **public cloud VM**:
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT - see [LICENSE](LICENSE).
 
 ---
 
 <div align="center">
 
-**dechaosbox** — *it detects, it heals, it learns — and it verifies before it acts.*
+**dechaosbox** - *it detects, it heals, it learns - and it verifies before it acts.*
 
 Built with NestJS · Kubernetes · ArgoCD · Prometheus · Loki
 
